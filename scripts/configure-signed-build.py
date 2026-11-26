@@ -16,7 +16,7 @@ def main() -> None:
     parser.add_argument("--container", required=True, help="Provisioned CloudKit container")
     parser.add_argument("--environment", choices=["development", "production"], default="development")
     parser.add_argument("--signing-style", choices=["Automatic", "Manual"], help="Defaults to Manual for local Mac builds, Automatic for iOS")
-    parser.add_argument("--mac-signing-kind", choices=KINDS, help="Local Mac certificate type; production defaults to Developer ID for website distribution")
+    parser.add_argument("--mac-signing-kind", choices=KINDS, help="Local Mac certificate type; production defaults to Developer ID for website distribution, app-store builds the Mac App Store variant")
     parser.add_argument("--signing-identity", help="Exact local Mac certificate name or SHA-1; selected only from login")
     parser.add_argument("--mac-profile", help="Existing Mac provisioning profile name, applied only to the app target")
     parser.add_argument("--isolated-local-test", action="store_true", help="Use a separate Mac test library and disable iCloud sync and updates")
@@ -95,6 +95,14 @@ def main() -> None:
         info["SUEnableDownloaderService"] = False
         if kind == "developer-id" and args.environment == "production":
             info["JotleyEnableSparkle"] = True
+        if kind == "app-store":
+            # The Mac App Store updates the app, so the build has no Sparkle
+            # framework, feed keys or installer-service sandbox exception.
+            for key in [k for k in info if k.startswith("SU")] + ["JotleyEnableSparkle"]:
+                info.pop(key, None)
+            entitlements.pop(installer_lookup, None)
+            entitlements["com.apple.security.files.bookmarks.app-scope"] = True
+            info.setdefault("LSApplicationCategoryType", "public.app-category.productivity")
         if args.isolated_local_test:
             info.update(CFBundleDisplayName="Jotley Test", CFBundleName="Jotley Test",
                         JotleyIsolatedLocalTest=True, JotleyEnableSparkle=False)
@@ -161,6 +169,14 @@ CODE_SIGN_ENTITLEMENTS = $(JOTLEY_ENTITLEMENTS_$(JOTLEY_TARGET_KEY))
 CODE_SIGN_IDENTITY = $(JOTLEY_IDENTITY_$(JOTLEY_TARGET_KEY))
 PROVISIONING_PROFILE_SPECIFIER = $(JOTLEY_PROFILE_$(JOTLEY_TARGET_KEY))
 ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES
+'''
+        if kind == "app-store":
+            # MAC_APP_STORE compiles out Sparkle; dead-stripping drops its unused
+            # load command so release-mas.sh can remove the embedded framework.
+            config += '''JOTLEY_SWIFT_CONDITIONS_Jotley = MAC_APP_STORE
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(JOTLEY_SWIFT_CONDITIONS_$(JOTLEY_TARGET_KEY))
+JOTLEY_LDFLAGS_Jotley = -Wl,-dead_strip_dylibs
+OTHER_LDFLAGS = $(inherited) $(JOTLEY_LDFLAGS_$(JOTLEY_TARGET_KEY))
 '''
         config += f'OTHER_CODE_SIGN_FLAGS = $(inherited) --keychain "{Path.home() / "Library/Keychains/login.keychain-db"}"\n'
     paths[2].write_text(config)

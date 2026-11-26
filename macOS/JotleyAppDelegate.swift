@@ -1,7 +1,9 @@
 import AppKit
 import CoreData
 import Combine
+#if !MAC_APP_STORE
 import Sparkle
+#endif
 let kJotleyObsidianSyncFolderBookmarkDefaultsKey = "jotleyObsidianSyncFolderBookmark"
 @MainActor final class JotleyAppDelegate: NSObject, NSApplicationDelegate {
     static var shared: JotleyAppDelegate?
@@ -143,6 +145,19 @@ let kJotleyObsidianSyncFolderBookmarkDefaultsKey = "jotleyObsidianSyncFolderBook
 
 }
 
+#if MAC_APP_STORE
+// The Mac App Store delivers updates, so this build carries no Sparkle code.
+@MainActor final class JotleyUpdates: NSObject, ObservableObject {
+    static let shared = JotleyUpdates()
+    let canCheck = false
+    let automaticChecks = false
+    let isEnabled = false
+    let isIdle = true
+    func start() {}
+    func check() {}
+    func setAutomaticChecks(_ enabled: Bool) {}
+}
+#else
 // Sparkle is enabled by the direct-download release configuration, not by
 // unsigned source builds or App Store variants. No note/audio content is sent.
 @MainActor final class JotleyUpdates: NSObject, ObservableObject, SPUUpdaterDelegate {
@@ -196,3 +211,4 @@ let kJotleyObsidianSyncFolderBookmarkDefaultsKey = "jotleyObsidianSyncFolderBook
         return true
     }
 }
+#endif
