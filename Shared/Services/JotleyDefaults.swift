@@ -432,16 +432,21 @@ struct JotleyAboutLogo: View {
     }
 }
 
-/// The in-app credit: "A Project ATOM project" with the atom lockup, linking to projectatom.ai.
+/// The in-app credit: "A Project ATOM project" with the atom icon, linking to projectatom.ai.
 struct AtomProductPill: View {
     var body: some View {
         Link(destination: URL(string: "https://projectatom.ai/")!) {
             HStack(spacing: 8) {
-                Image("AtomCredit")
+                Image("AtomIcon")
                     .renderingMode(.original)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 46, height: 20)
+                    .frame(width: 24, height: 24)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .strokeBorder(.white.opacity(0.12))
+                    }
                     .accessibilityHidden(true)
                 Text("A Project ATOM project")
                     .font(.subheadline.weight(.semibold))
