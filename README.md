@@ -6,6 +6,8 @@
 
 ---
 
+Want to help build, test, or document the app? Read the [contribution guide](CONTRIBUTING.md).
+
 ## Speak freely. Keep what matters.
 
 Meetings, lectures, passing ideas and long conversations: Jotley turns spoken words into searchable transcripts, helpful summaries and answers grounded in your notes.
