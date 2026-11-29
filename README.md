@@ -81,7 +81,7 @@ Apple Intelligence must be enabled and its model ready. Language choices are lim
 Use **Xcode 27**. No Jotley account, API key or private release credentials are needed for the local development builds.
 
 ```sh
-git clone https://github.com/protomota/jotley.git
+git clone https://github.com/projectatomai/jotley.git
 cd jotley
 open Jotley.xcodeproj
 ```
@@ -96,25 +96,21 @@ Use Jotley for personal work, school or paid work. Your notes, transcripts and s
 
 Jotley's source is open under the [public domain (Unlicense)](LICENSE). Use it, change it, ship it, sell it. Third-party code, fonts and dependencies keep their own terms.
 
-## Made by Protomota. Supported by people.
+## Help people find Jotley
 
-If Jotley helps you, a **rating and review** on the [App Store](https://apps.apple.com/us/app/jotley/id6746770199) helps other people find it. Sharing the app and sending feedback help us improve it. All features are free, and [app help](https://protomota.com/support?app=jotley) is free too.
+If Jotley helps you, a **rating and review** on the [App Store](https://apps.apple.com/us/app/jotley/id6746770199) helps other people find it. Sharing the app and sending feedback help us improve it. All features are free, and [app help](https://jotley.ai/help) is free too.
 
-[Website](https://jotley.ai) · [Send feedback](https://protomota.com/apps?app=jotley#feedback) · [public domain (Unlicense)](LICENSE)
+[Website](https://jotley.ai) · [Send feedback](https://projectatom.ai/apps?app=jotley#feedback) · [public domain (Unlicense)](LICENSE)
 
 ---
 
-<p align="center">
-  <a href="https://protomota.com"><img src="docs/readme/protomota-logo.png" width="40" height="40" alt="Protomota"></a>
-</p>
-
-<p align="center"><strong>Made by <a href="https://protomota.com">Protomota</a>.</strong> Free apps, open source and public domain (Unlicense).</p>
+<p align="center"><strong>A <a href="https://projectatom.ai/">Project ATOM</a> app.</strong> Free, open source, and in the public domain (Unlicense).</p>
 
 <p align="center">
   <a href="https://opentalon.ai">OpenTalon</a> ·
   <a href="https://inkspring.ai">Inkspring</a> ·
   <a href="https://jotley.ai">Jotley</a> ·
-  <a href="https://glimmertoday.com">Glimmer</a> ·
+  <a href="https://glimmertoday.ai">Glimmer</a> ·
   <a href="https://pulsecanvas.ai">PulseCanvas</a> ·
   <a href="https://voxley.si">Voxley</a> ·
   <a href="https://textley.ai">Textley</a> ·
@@ -122,4 +118,4 @@ If Jotley helps you, a **rating and review** on the [App Store](https://apps.app
   <a href="https://bucksley.ai">Bucksley</a>
 </p>
 
-<p align="center"><a href="https://lab.protomota.com">Join the Lab</a> · <a href="https://newsletter.protomota.com">Newsletter</a> · <a href="https://protomota.com/open-source">Open source at Protomota</a></p>
+<p align="center"><a href="https://projectatom.ai/apps">Project ATOM apps</a> · <a href="https://projectatom.ai/apps#open-source">Open-source projects</a></p>

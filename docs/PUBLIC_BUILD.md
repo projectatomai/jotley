@@ -3,7 +3,7 @@
 Use Xcode 27 on macOS 27. The source contains the Mac app, a universal iPhone/iPad app and the widget/Live Activity extension. Local development identities use their own storage and do not enable the official app's private CloudKit container.
 
 ```sh
-git clone https://github.com/protomota/jotley.git
+git clone https://github.com/projectatomai/jotley.git
 cd jotley
 open Jotley.xcodeproj
 ```
