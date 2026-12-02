@@ -14,8 +14,6 @@
 		AB172A880000000000000002 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AB172A880000000000000003 /* Localizable.xcstrings */; };
 		14E49C2F2E3A43839FA2E9CE /* LibraryBackupControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACE223E0670475E88103715; };
 		0119DE95AEA4437EB9D92073 /* LibraryBackupControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9975B635CEA54A318412D221; };
-		C0FFEE0000000000000000B2 /* JotleySupportReminderRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000A2; };
-		C0FFEE0000000000000000B1 /* JotleySupportReminderRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000A1; };
 		CCE29A30DDA24473BA05FD32 /* LibraryBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C84FFB639A11453E97D28283; };
 		F5000000000000000000AB01 /* InkspringIdeaLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6000000000000000000AB01 /* InkspringIdeaLink.swift */; };
 		F5000000000000000000AB02 /* InkspringIdeaLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6000000000000000000AB01 /* InkspringIdeaLink.swift */; };
@@ -254,8 +252,6 @@
 		AB172A880000000000000003 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Shared/Localizable.xcstrings; sourceTree = SOURCE_ROOT; };
 		0ACE223E0670475E88103715 /* LibraryBackupControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryBackupControls.swift; sourceTree = "<group>"; };
 		9975B635CEA54A318412D221 /* LibraryBackupControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryBackupControls.swift; sourceTree = "<group>"; };
-		C0FFEE0000000000000000A1 /* JotleySupportReminderRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JotleySupportReminderRules.swift; sourceTree = "<group>"; };
-		C0FFEE0000000000000000A2 /* JotleySupportReminderRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JotleySupportReminderRules.swift; sourceTree = "<group>"; };
 		C84FFB639A11453E97D28283 /* LibraryBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryBackup.swift; sourceTree = "<group>"; };
 		F6000000000000000000AB01 /* InkspringIdeaLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkspringIdeaLink.swift; sourceTree = "<group>"; };
 		B27424F140E343388E4A5E84 /* LibraryBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryBackup.swift; sourceTree = "<group>"; };
@@ -877,7 +873,6 @@
 				A2EA91CE307B453D00AAB201 /* SharedPersistence.swift */,
 				A2EA91CF307B453D00AAB201 /* SummarizationService.swift */,
 				F6000000000000000000AB01 /* InkspringIdeaLink.swift */,
-				C0FFEE0000000000000000A1 /* JotleySupportReminderRules.swift */,
 				B27424F140E343388E4A5E84 /* LibraryBackup.swift */,
 				F7000000000000000000011 /* SummaryTemplateStore.swift */,
 				A2EA91D0307B453D00AAB201 /* SummaryTitleReplacementPolicy.swift */,
@@ -1045,7 +1040,6 @@
 				A2EA926F307B532700AAB201 /* ServiceConstants.swift */,
 				A2EA9270307B532700AAB201 /* SharedPersistence.swift */,
 				A2EA9271307B532700AAB201 /* SummarizationService.swift */,
-				C0FFEE0000000000000000A2 /* JotleySupportReminderRules.swift */,
 				C84FFB639A11453E97D28283 /* LibraryBackup.swift */,
 				F7000000000000000000012 /* SummaryTemplateStore.swift */,
 				A2EA9272307B532700AAB201 /* SummaryTitleReplacementPolicy.swift */,
@@ -1465,7 +1459,6 @@
 				A2EA9295307B532700AAB201 /* JotleyNotes.xcdatamodeld in Sources */,
 				A2EA9296307B532700AAB201 /* SummarizationService.swift in Sources */,
 				F5000000000000000000AB01 /* InkspringIdeaLink.swift in Sources */,
-				C0FFEE0000000000000000B2 /* JotleySupportReminderRules.swift in Sources */,
 				CCE29A30DDA24473BA05FD32 /* LibraryBackup.swift in Sources */,
 				F8000000000000000000012 /* SummaryTemplateStore.swift in Sources */,
 				A2EA9297307B532700AAB201 /* RecordingMarker+Extensions.swift in Sources */,
@@ -1527,7 +1520,6 @@
 				A2EA91EC307B453D00AAB201 /* Folder+Extensions.swift in Sources */,
 				A2EA91ED307B453D00AAB201 /* SummarizationService.swift in Sources */,
 				F5000000000000000000AB02 /* InkspringIdeaLink.swift in Sources */,
-				C0FFEE0000000000000000B1 /* JotleySupportReminderRules.swift in Sources */,
 				61CDD1C79874462FAA31DB31 /* LibraryBackup.swift in Sources */,
 				F8000000000000000000011 /* SummaryTemplateStore.swift in Sources */,
 				A2EA91EE307B453D00AAB201 /* Font+Extensions.swift in Sources */,

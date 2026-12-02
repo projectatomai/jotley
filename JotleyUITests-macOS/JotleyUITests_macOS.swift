@@ -94,35 +94,6 @@ private struct MacTranscriptionPreviewRoot: View {
     }
 }
 
-private struct MacSupportPreviewRoot: View {
-    @ObservedObject var engagement: JotleyEngagement
-    @State private var showingSupport = false
-    @State private var lastURL = "No external links opened."
-    var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("Jotley support preview").font(.largeTitle.bold())
-            Text("Isolated preferences and synthetic summaries. Link clicks are intercepted; no browser or email is opened.")
-            Text("\(engagement.completedActions) saved summaries · \(engagement.clickedActions.count) saved button clicks · automatic reminders \(engagement.allReminderActionsClicked ? "off" : "on")")
-                .accessibilityIdentifier("supportPreviewCounts")
-            Button("Save another summary") {
-                engagement.completedSummary(result: "Synthetic saved summary")
-                print("SUPPORT_PREVIEW pending=\(engagement.hasPendingSupportReminder) active=\(NSApp.isActive) main=\(NSApp.mainWindow != nil) key=\(NSApp.keyWindow != nil)")
-            }
-            Button("Open support from Settings") { showingSupport = true }
-            Text(lastURL)
-            Spacer()
-        }.padding(30).frame(width: 840, height: 860)
-            .foregroundStyle(Color.themeTextPrimary).background(Color.themeBackground)
-            .modifier(JotleyEngagementPrompts(isIdle: !showingSupport, engagement: engagement))
-            .modifier(JotleySupportCardPresentation(isPresented: $showingSupport, engagement: engagement))
-            .environment(\.scenePhase, .active)
-            .environment(\.openURL, OpenURLAction { url in
-                lastURL = "Intercepted click: \(url.absoluteString)"
-                return .handled
-            })
-    }
-}
-
 /// Compile this existing source against the built app with the harness flag to
 /// exercise its actual view model without adding a second implementation.
 @main private struct MacRoutingHarness {
@@ -138,10 +109,6 @@ private struct MacSupportPreviewRoot: View {
         }
         if CommandLine.arguments.contains("--summary-progress-preview") {
             previewSummaryProgress()
-            return
-        }
-        if CommandLine.arguments.contains("--support-preview") {
-            previewSupportCard()
             return
         }
         if let index = CommandLine.arguments.firstIndex(of: "--settings-about-snapshot"),
@@ -254,27 +221,6 @@ private struct MacSupportPreviewRoot: View {
         }
         guard microphoneRequests == 2 else { throw LocalError.message("Microphone prompt count is incorrect.") }
         print("PASS: microphone permissions consult macOS and request consent only for undetermined access.")
-        let engagementSuite = "JotleyMacEngagement-" + UUID().uuidString
-        let engagementDefaults = UserDefaults(suiteName: engagementSuite)!
-        defer { engagementDefaults.removePersistentDomain(forName: engagementSuite) }
-        let engagement = JotleyEngagement(defaults: engagementDefaults, usesCustomReminders: false)
-        engagement.completedSummary(result: " ")
-        for _ in 0..<5 { engagement.completedSummary(result: "Saved local result") }
-        engagement.beginProcessing()
-        guard engagement.claimPrompt(isIdle: true) == nil else { throw LocalError.message("Prompt interrupted processing") }
-        engagement.endProcessing()
-        guard engagement.claimPrompt(isIdle: false, isProductionAppStore: true) == nil,
-              engagement.claimPrompt(isIdle: true, isProductionAppStore: false) == nil,
-              engagement.claimPrompt(isIdle: true, isProductionAppStore: true) == .review,
-              engagement.claimPrompt(isIdle: true, isProductionAppStore: true) == nil else { throw LocalError.message("Mac native review milestone is incorrect") }
-        let relaunched = JotleyEngagement(defaults: engagementDefaults, usesCustomReminders: false)
-        for _ in 0..<3 { relaunched.completedSummary(result: "Saved summary") }
-        guard relaunched.claimPrompt(isIdle: true, isProductionAppStore: true) == nil,
-              JotleyEngagement(defaults: engagementDefaults, usesCustomReminders: false).claimPrompt(isIdle: true, isProductionAppStore: true) == nil else { throw LocalError.message("Mac must not show a custom review prompt after the native request") }
-        try verifySupportReminders()
-        try await verifySupportCardLayout()
-        print("PASS: Store review requests remain native and one-time.")
-
         guard let modelURL = Bundle.main.url(forResource: "JotleyNotes", withExtension: "momd"),
               let bundledModel = NSManagedObjectModel(contentsOf: modelURL),
               let model = bundledModel.copy() as? NSManagedObjectModel,
@@ -912,123 +858,6 @@ private struct MacSupportPreviewRoot: View {
         Task { await model.startNewNote() }
         withExtendedLifetime(delegate) { app.run() }
     }
-    @MainActor private static func verifySupportReminders() throws {
-        let suite = "JotleySupportReminders-" + UUID().uuidString
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(true, forKey: JotleyEngagement.reviewKey)
-        defaults.set("keep-my-notes", forKey: "unrelated-notes-fixture")
-        var clock = Date(timeIntervalSince1970: 1_800_000_000)
-        let week: TimeInterval = 7 * 24 * 60 * 60
-        let state = JotleyEngagement(defaults: defaults, usesCustomReminders: true, now: { clock })
-        state.completedSummary(result: " ")
-        for _ in 0..<4 { state.completedSummary(result: "Saved result") }
-        guard state.completedActions == 4, state.claimPrompt(isIdle: true) == nil else { throw LocalError.message("Support appeared before five completed summaries.") }
-        state.completedSummary(result: "Fifth saved result")
-        state.beginProcessing()
-        guard state.claimPrompt(isIdle: true) == nil else { throw LocalError.message("Support interrupted model processing.") }
-        state.endProcessing()
-        guard state.claimPrompt(isIdle: false) == nil, state.claimPrompt(isIdle: true) == .support,
-              state.claimPrompt(isIdle: true) == nil,
-              JotleyEngagement(defaults: defaults, usesCustomReminders: true, now: { clock }).claimPrompt(isIdle: true) == nil else {
-            throw LocalError.message("Support must claim one idle presentation across windows and relaunch.")
-        }
-        for _ in 0..<20 { state.completedSummary(result: "Later saved result") }
-        clock += week - 1
-        guard state.claimPrompt(isIdle: true) == nil else { throw LocalError.message("Support returned within seven days.") }
-        clock += 1
-        guard state.claimPrompt(isIdle: true) == .support else { throw LocalError.message("Support did not return after seven days.") }
-
-        for (index, action) in JotleyEngagement.reminderActions.enumerated() {
-            clock += week
-            let finished = state.recordClick(action); _ = state.recordClick(action)
-            let last = index == JotleyEngagement.reminderActions.count - 1
-            guard finished == last, state.hasClicked(action),
-                  state.clickedActions.count == index + 1 else { throw LocalError.message("Support marks must persist and deduplicate.") }
-            let restored = JotleyEngagement(defaults: defaults, usesCustomReminders: true, now: { clock })
-            guard restored.hasClicked(action), (restored.claimPrompt(isIdle: true) == nil) == last else {
-                throw LocalError.message("One click must not stop the weekly card; all four must.")
-            }
-        }
-        clock += week
-        guard state.claimPrompt(isIdle: true) == nil, state.allReminderActionsClicked else { throw LocalError.message("All four checks must stop reminders.") }
-        let count = state.completedActions
-        state.resetClickedActions()
-        guard state.clickedActions.isEmpty,
-              defaults.integer(forKey: JotleyEngagement.countKey) == count,
-              defaults.bool(forKey: JotleyEngagement.reviewKey),
-              defaults.string(forKey: "unrelated-notes-fixture") == "keep-my-notes",
-              state.claimPrompt(isIdle: true) == .support else { throw LocalError.message("Reset must clear marks only, so the weekly card resumes.") }
-        clock += week
-        // Retired keys from earlier rules (single-click stop, old opt-out) no longer stop reminders.
-        defaults.removeObject(forKey: JotleyEngagement.presentedAtKey)
-        defaults.set(true, forKey: JotleyEngagement.legacyOptedOutKey)
-        defaults.set(true, forKey: JotleyEngagement.legacyStoppedKey)
-        defaults.set(["feedback"], forKey: JotleyEngagement.clicksKey)
-        let migrated = JotleyEngagement(defaults: defaults, usesCustomReminders: true, now: { clock })
-        guard migrated.hasClicked(.feedback),
-              migrated.claimPrompt(isIdle: true) == .support else { throw LocalError.message("Legacy single-click stop did not resume weekly reminders.") }
-        clock += week
-        migrated.dontShowSupportReminderAgain()
-        clock += week * 52
-        guard migrated.claimPrompt(isIdle: true) == nil,
-              JotleyEngagement(defaults: defaults, usesCustomReminders: true, now: { clock }).claimPrompt(isIdle: true) == nil else {
-            throw LocalError.message("Don't show again must stop the card for good, across relaunch.")
-        }
-        print("PASS: direct Mac support waits for five summaries, Later brings it back weekly until all four actions are checked; reset clears marks only; legacy stops resume; Don't show again stops it for good.")
-    }
-    @MainActor private static func verifySupportCardLayout() async throws {
-        let suite = "JotleySupportLayout-" + UUID().uuidString
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let engagement = JotleyEngagement(defaults: defaults)
-        let originalMode = ThemeManager.shared.currentAppearanceMode
-        let originalColor = ThemeManager.shared.currentThemeColor
-        defer {
-            ThemeManager.shared.setAppearanceMode(originalMode)
-            ThemeManager.shared.currentThemeColor = originalColor
-        }
-        let output = FileManager.default.temporaryDirectory.appendingPathComponent("Jotley-Support-Proof")
-        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        for mode in [AppearanceMode.dark, .light] {
-            ThemeManager.shared.setAppearanceMode(mode)
-            for color in ThemeColor.allCases {
-                ThemeManager.shared.currentThemeColor = color
-                let content = JotleySupportView(engagement: engagement, isAutomatic: true, dismiss: {})
-                let host = NSHostingView(rootView: content)
-                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 696),
-                                      styleMask: [.borderless], backing: .buffered, defer: false)
-                window.isReleasedWhenClosed = false; window.contentView = host; window.orderFrontRegardless()
-                try await Task.sleep(for: .milliseconds(100))
-                host.layoutSubtreeIfNeeded()
-                guard host.frame.size == NSSize(width: 600, height: 696) else {
-                    throw LocalError.message("Support card failed to fit its sheet.")
-                }
-                // cacheDisplay cannot capture a native glass compositing layer.
-                // ImageRenderer checks SwiftUI content/background and text contrast;
-                // the WindowServer glass itself needs a live-window visual check.
-                let renderer = ImageRenderer(content: content.frame(width: 600, height: 696))
-                renderer.proposedSize = ProposedViewSize(width: 600, height: 696)
-                guard let rendered = renderer.cgImage else { throw LocalError.message("Support snapshot failed.") }
-                let bitmap = NSBitmapImageRep(cgImage: rendered)
-                guard let background = bitmap.colorAt(x: 5, y: 5)?.usingColorSpace(.deviceRGB),
-                      background.alphaComponent > 0.9,
-                      let png = bitmap.representation(using: .png, properties: [:]) else {
-                    throw LocalError.message("Support card rendering is transparent.")
-                }
-                var neutralGlyphs = 0
-                for y in 30..<145 { for x in 115..<520 {
-                    guard let pixel = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-                    let rgb = [pixel.redComponent, pixel.greenComponent, pixel.blueComponent]
-                    if (mode == .dark ? rgb.min()! > 0.7 : rgb.max()! < 0.3), rgb.max()! - rgb.min()! < 0.1 { neutralGlyphs += 1 }
-                } }
-                guard neutralGlyphs > 100 else { throw LocalError.message("Support header lacks readable neutral text.") }
-                try png.write(to: output.appendingPathComponent("Support-\(mode.rawValue)-\(color.rawValue).png"))
-                window.close()
-            }
-        }
-        print("PASS: production support card renders at 600×696 with readable headings in five themes, Light and Dark.")
-    }
     @MainActor private static func verifySummaryFooter() async throws {
         let store = try SharedPersistenceController(inMemory: true)
         let note = try store.create(title: "Untitled Note",
@@ -1132,28 +961,8 @@ private struct MacSupportPreviewRoot: View {
         }
         withExtendedLifetime(delegate) { app.run() }
     }
-    @MainActor private static func previewSupportCard() {
-        let app = NSApplication.shared
-        app.setActivationPolicy(.regular)
-        let delegate = RecordingLayoutDelegate(); app.delegate = delegate
-        ThemeManager.shared.setAppearanceMode(.dark)
-        ThemeManager.shared.currentThemeColor = .purple
-        app.appearance = NSAppearance(named: .darkAqua)
-        let suite = "JotleySupportPreview-" + UUID().uuidString
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let engagement = JotleyEngagement(defaults: defaults, usesCustomReminders: true)
-        for _ in 0..<5 { engagement.completedSummary(result: "Synthetic saved summary") }
-        let window = NSWindow(contentRect: NSRect(x: 200, y: 100, width: 840, height: 860),
-                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.title = "Jotley Support Preview"; window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: MacSupportPreviewRoot(engagement: engagement))
-        window.makeKeyAndOrderFront(nil)
-        app.activate(ignoringOtherApps: true)
-        withExtendedLifetime(delegate) { app.run() }
-    }
     /// Renders the real Settings view offscreen (works while the Mac is locked) and saves the
-    /// Support and About sections to its container's temporary folder. Launch with JOTLEY_SCREENSHOT_DATA and JOTLEY_SCREENSHOT_SETTINGS=support.
+    /// General and About sections to its container's temporary folder. Launch with JOTLEY_SCREENSHOT_DATA and JOTLEY_SCREENSHOT_SETTINGS=general.
     @MainActor private static func snapshotSettingsAbout(to path: String) {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -1461,7 +1270,7 @@ final class JotleyLocalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Trash Is Empty"].waitForExistence(timeout: 5))
     }
 
-    @MainActor func testFreeAppHelpLink() {
+    @MainActor func testSettingsHaveNoSupportOrFeedbackLinks() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Launch planning","folder":"Work","tags":[],"transcript":"Review the next steps.","summary":"Share the launch plan."}]"#
@@ -1473,14 +1282,13 @@ final class JotleyLocalUITests: XCTestCase {
         settings.click()
         let mcp = app.buttons["settingsMCPSection"]
         XCTAssertTrue(mcp.waitForExistence(timeout: 10))
+        for id in ["settingsAppHelp", "settingsSupportReminderCard", "settingsSupportJotleyCard", "settingsAtomProduct"] {
+            XCTAssertFalse(app.descendants(matching: .any)[id].exists, id)
+        }
         mcp.click()
-        let help = app.buttons["settingsAppHelp"]
-        if !help.isHittable { app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -430) }
-        XCTAssertTrue(help.isHittable)
-        // Every build opens the free help page on projectatom.ai.
-        XCTAssertTrue(help.label.contains("Send Feedback"))
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "$")).firstMatch.exists)
-        capture(app.windows.firstMatch, named: "mac-free-app-help")
+        XCTAssertFalse(app.buttons["settingsAppHelp"].exists)
+        XCTAssertFalse(app.menuItems["Send Feedback…"].exists)
+        capture(app.windows.firstMatch, named: "mac-settings-no-support-links")
     }
 
     @MainActor func testLocalizedStorefrontCaptures() throws {

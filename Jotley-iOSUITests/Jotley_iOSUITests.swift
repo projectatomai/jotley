@@ -17,7 +17,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
         for (locale, sample) in locales.sorted(by: { $0.key < $1.key }) {
             app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = sample.notes
@@ -73,7 +72,6 @@ final class Jotley_iOSUITests: XCTestCase {
     @MainActor func testCustomSummaryTemplateManagement() throws {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Template test note","folder":"","tags":[],"transcript":"Maya reviews onboarding Friday. Alex tests accessibility.","summary":"Existing summary remains unchanged."}]"#
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-jotleyWelcomeCompleted.v1", "YES"]
         app.launch()
         showNotesLibrary(app)
@@ -110,7 +108,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Custom template note","folder":"","tags":[],"transcript":"Maya reviews onboarding Friday. Alex tests accessibility.","summary":"Existing summary stays safe until its replacement finishes."}]"#
         app.launchEnvironment["JOTLEY_TEST_SUMMARY_SCROLL"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-jotleyWelcomeCompleted.v1", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["noteDetailMoreActionsButton"].waitForExistence(timeout: 15))
@@ -153,7 +150,6 @@ final class Jotley_iOSUITests: XCTestCase {
           "summary":"The previous launch summary.","template":"Concise"}]
         """#
         app.launchEnvironment["JOTLEY_TEST_SUMMARY_TAGS"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
         app.launchArguments = ["-jotleyWelcomeCompleted.v1", "YES", "-selectedThemeColor", "Magenta"]
         app.launch()
@@ -197,7 +193,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Template update","folder":"","tags":[],"transcript":"Maya reviews milestones Friday. Sam tests the next steps.","summary":"Existing summary stays safe until its replacement finishes."}]"#
         app.launchEnvironment["JOTLEY_TEST_SUMMARY_SCROLL"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launch()
         XCTAssertTrue(app.buttons["noteDetailMoreActionsButton"].waitForExistence(timeout: 15))
         app.buttons["noteDetailMoreActionsButton"].tap()
@@ -217,7 +212,6 @@ final class Jotley_iOSUITests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Newest note","folder":"","tags":[],"transcript":"First note.","summary":"A useful summary."},{"title":"Older note","folder":"","tags":[],"transcript":"Second note.","summary":""},{"title":"Oldest note","folder":"","tags":[],"transcript":"Third note.","summary":""}]"#
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-jotleyWelcomeCompleted.v1", "YES"]
         app.launch()
         let title = app.staticTexts["noteDetailTitle"]
@@ -255,7 +249,6 @@ final class Jotley_iOSUITests: XCTestCase {
     @MainActor func testSummaryStyleAppliesToEveryNoteAndPersistsInSettings() throws {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ###"[{"title":"First summary","folder":"","tags":[],"transcript":"Maya reviews Friday.","summary":"## Summary\nA focused launch.\n\n## Next Steps\n- **Maya:** Review Friday."},{"title":"Second summary","folder":"","tags":[],"transcript":"Alex tests Monday.","summary":"## Summary\nA clear plan.\n\n## Next Steps\n- Test Monday."}]"###
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Dark"
         app.launch()
         func showLibrary() {
@@ -320,7 +313,6 @@ final class Jotley_iOSUITests: XCTestCase {
     @MainActor func testNotesTrashRestoreDeleteAndEmpty() {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Friday launch plan","folder":"Work","tags":["Launch"],"transcript":"Confirm Friday’s launch checklist.","summary":"The checklist is ready."},{"title":"Meeting follow-up","folder":"","tags":[],"transcript":"Send the meeting follow-up.","summary":""},{"title":"Voice memo draft","folder":"","tags":[],"transcript":"First draft of the recording.","summary":""}]"#
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
         app.launchArguments = ["-jotleyWelcomeCompleted.v1", "YES", "-AppleLanguages", "(en)"]
         XCUIDevice.shared.orientation = .portrait
@@ -390,7 +382,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ###"[{"title":"Duo interface checks","folder":"Work","tags":["Planning"],"transcript":"Maya will review the launch plan on Friday.","summary":"## Decisions\n- Review the launch plan Friday."}]"###
         app.launchEnvironment["JOTLEY_TEST_TRANSCRIPTION_LIFECYCLE"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             app.launch()
@@ -467,7 +458,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ###"[{"title":"Tag design check","folder":"Work","tags":[],"transcript":"Review Friday’s plan.","summary":""}]"###
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Dark"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launch()
         if !app.staticTexts["noteDetailTitle"].waitForExistence(timeout: 5) {
             let row = app.buttons.containing(.staticText, identifier: "Tag design check").firstMatch
@@ -524,11 +514,10 @@ final class Jotley_iOSUITests: XCTestCase {
         title.swipeLeft(); expectTitle("Start with your language.")
         title.swipeLeft(); expectTitle("Give your words a place.")
         title.swipeLeft(); expectTitle("Summary notifications")
-        title.swipeLeft(); expectTitle("Free software.\nSupported by people.")
         XCTAssertFalse(app.alerts.firstMatch.exists, "Swiping must not request microphone access")
-        title.swipeLeft(); expectTitle("Free software.\nSupported by people.")
+        title.swipeLeft(); expectTitle("Summary notifications")
         XCTAssertTrue(app.buttons["onboardingContinue"].exists, "Swiping past the end must not finish setup")
-        app.buttons["onboardingBack"].tap(); expectTitle("Summary notifications")
+        app.buttons["onboardingBack"].tap(); expectTitle("Give your words a place.")
     }
 
     @MainActor private func onboardingTitle(_ text: String, in app: XCUIApplication) -> String {
@@ -584,7 +573,7 @@ final class Jotley_iOSUITests: XCTestCase {
             }
         }
         var tallestPageHeight: CGFloat = 0
-        let titles = ["Stay in the conversation.", "Find the useful parts.", "Start with your language.", "Give your words a place.", "Summary notifications", "Free software.\nSupported by people."]
+        let titles = ["Stay in the conversation.", "Find the useful parts.", "Start with your language.", "Give your words a place.", "Summary notifications"]
             .map { onboardingTitle($0, in: app) }
         for index in titles.indices {
             let titleMatches = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", titles[index]), object: app.staticTexts["onboardingTitle"])
@@ -615,11 +604,6 @@ final class Jotley_iOSUITests: XCTestCase {
             if titles[index] == "Summary notifications" {
                 XCTAssertTrue(app.switches["onboardingSummaryNotificationsToggle"].isHittable)
             }
-            if index == titles.count - 1 {
-                XCTAssertTrue(app.buttons["onboardingShareJotley"].isHittable)
-                XCTAssertTrue(app.buttons["onboardingReviewJotley"].isHittable)
-                XCTAssertTrue(app.staticTexts["onboardingSupportSettingsHint"].isHittable)
-            }
             XCTAssertEqual(block.frame.minY, initialBlock.minY, accuracy: 1, "Center one outer block, not each page individually")
             tallestPageHeight = max(tallestPageHeight, block.frame.height)
             let headerBottom = app.descendants(matching: .any)["onboardingHeader"].firstMatch.frame.maxY
@@ -640,13 +624,12 @@ final class Jotley_iOSUITests: XCTestCase {
             "Even the tallest page must remain clear of the footer")
     }
 
-    @MainActor func testOnboardingSupportStaysFreeAcrossStorefronts() throws {
+    @MainActor func testOnboardingFinishesAfterNotifications() throws {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["-selectedThemeColor", "Purple"]
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ###"[{"title":"Keep this note","folder":"","tags":[],"transcript":"Existing notes stay safe.","summary":""}]"###
         app.launchEnvironment["JOTLEY_TEST_ONBOARDING"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         for country in ["USA", "GBR"] {
             app.launchEnvironment["JOTLEY_TEST_RESET_NOTIFICATIONS"] = "1"
             app.launchEnvironment["JOTLEY_TEST_STOREFRONT"] = country
@@ -675,29 +658,7 @@ final class Jotley_iOSUITests: XCTestCase {
                 optedOut.lifetime = .keepAlways
                 add(optedOut)
             }
-            app.buttons["onboardingContinue"].tap()
-            XCTAssertEqual(title.label, "Free software.\nSupported by people.")
-            let share = app.buttons["onboardingShareJotley"]
-            XCTAssertTrue(share.waitForExistence(timeout: 5))
-            if !share.isHittable { app.scrollViews.firstMatch.swipeUp() }
-            XCTAssertTrue(share.isHittable)
-            XCTAssertFalse(app.buttons["onboardingTipJotley"].exists)
-            let review = app.buttons["onboardingReviewJotley"]
-            XCTAssertTrue(review.exists)
-            if !review.isHittable { app.scrollViews.firstMatch.swipeUp() }
-            XCTAssertTrue(review.isHittable)
-            XCTAssertTrue(app.staticTexts["onboardingSupportSettingsHint"].exists)
             XCTAssertEqual(app.alerts.count, 0)
-            for (index, screen) in XCUIScreen.screens.enumerated() {
-                let shot = XCTAttachment(screenshot: screen.screenshot())
-                shot.name = "Optional onboarding support - \(country) - screen \(index)"
-                shot.lifetime = .keepAlways; add(shot)
-            }
-            let back = app.buttons["onboardingBack"]
-            XCTAssertTrue(back.isHittable); back.tap()
-            XCTAssertEqual(title.label, "Summary notifications")
-            XCTAssertEqual(notifications.value as? String, "0")
-            app.buttons["onboardingContinue"].tap()
             app.buttons["onboardingContinue"].tap()
             XCTAssertTrue(app.staticTexts["Keep this note"].waitForExistence(timeout: 8))
             app.terminate()
@@ -719,7 +680,6 @@ final class Jotley_iOSUITests: XCTestCase {
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = String(decoding: try JSONSerialization.data(withJSONObject: fixture), as: UTF8.self)
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = ProcessInfo.processInfo.environment["JOTLEY_REVIEW_APPEARANCE"] ?? "Dark"
         app.launchArguments = ["-selectedThemeColor", "Magenta"]
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launch()
         showNotesLibrary(app)
         let row = app.buttons.containing(.staticText, identifier: "First summary footer").firstMatch
@@ -747,7 +707,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let isDuo = (ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? "").hasPrefix("iPhone")
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ###"[{"title":"Column alignment check","folder":"Work","tags":[],"transcript":"Keep the controls with this note, without covering the notes list.","summary":""}]"###
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = isDuo ? "Light" : "Dark"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-selectedThemeColor", "Magenta", "-jotleyWelcomeCompleted.v1", "YES"]
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
@@ -786,7 +745,6 @@ final class Jotley_iOSUITests: XCTestCase {
     @MainActor func testSummaryActionsKeepPaddingAcrossWindowChanges() throws {
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         for hasSummary in [true, false] {
             let title = hasSummary ? "Summary ready" : "Transcript ready"
             let fixture: [[String: Any]] = [["title": title, "folder": "Work", "tags": [],
@@ -852,7 +810,6 @@ final class Jotley_iOSUITests: XCTestCase {
              "timestampOffset": -Double(index * 86_400)]
         }
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = String(decoding: try JSONSerialization.data(withJSONObject: fixture), as: UTF8.self)
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             app.launch()
@@ -892,7 +849,6 @@ final class Jotley_iOSUITests: XCTestCase {
                         "transcript": transcript, "summary": summary] as [String: Any]]
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = String(decoding: try JSONSerialization.data(withJSONObject: fixture), as: UTF8.self)
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Dark"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-selectedThemeColor", "Magenta", "-jotleyWelcomeCompleted.v1", "YES"]
         app.launch()
         if !app.staticTexts["noteDetailTitle"].exists {
@@ -983,7 +939,6 @@ final class Jotley_iOSUITests: XCTestCase {
                                          "transcript": transcript, "summary": ""]]
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = String(decoding: try JSONSerialization.data(withJSONObject: fixture), as: UTF8.self)
         app.launchArguments = ["-selectedThemeColor", "Magenta", "-jotleyWelcomeCompleted.v1", "YES"]
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
 
         for appearance in ["Dark", "Light"] {
             app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = appearance
@@ -1029,7 +984,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let text = (1...25).map { "Paragraph \($0): Review the next steps and keep a clear record of the conversation." }.joined(separator: "\n\n") + "\n\nFinal transcript line stays readable."
         let fixture: [[String: Any]] = [["title": "Floating footer check", "folder": "", "tags": [], "transcript": text, "summary": "A long conversation."]]
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = String(decoding: try JSONSerialization.data(withJSONObject: fixture), as: UTF8.self)
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         for appearance in ["Light", "Dark"] {
             XCUIDevice.shared.orientation = .portrait
             app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = appearance
@@ -1072,7 +1026,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = "[]"
         app.launchEnvironment["JOTLEY_TEST_TRANSCRIPTION_LIFECYCLE"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launch()
         let plus = app.buttons["notesListNewNoteButton"]
         XCTAssertTrue(plus.waitForExistence(timeout: 15)); plus.tap()
@@ -1181,9 +1134,6 @@ final class Jotley_iOSUITests: XCTestCase {
             else { app.buttons["onboardingContinue"].tap() }
             XCTAssertEqual(title.label, "Summary notifications")
             XCTAssertTrue(app.switches["onboardingSummaryNotificationsToggle"].isHittable)
-            app.buttons["onboardingContinue"].tap()
-            XCTAssertEqual(title.label, "Free software.\nSupported by people.")
-            XCTAssertTrue(app.staticTexts["onboardingSupportSettingsHint"].exists)
             app.buttons["onboardingContinue"].tap()
             XCTAssertTrue(app.staticTexts["Keep this note"].waitForExistence(timeout: 8))
             app.terminate()
@@ -1315,7 +1265,6 @@ final class Jotley_iOSUITests: XCTestCase {
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ###"[{"title":"Launch planning","folder":"","tags":[],"transcript":"Review the design for the upcoming launch and send the latest project plan to the team before Friday.","summary":""},{"title":"AI research","folder":"","tags":["AI"],"transcript":"Related work.","summary":""}]"###
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
         app.launchEnvironment["JOTLEY_TEST_SUMMARY_TAGS"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-selectedThemeColor", "Purple", "-jotleySummaryNotificationsEnabled", "NO",
                                "-jotleyWelcomeCompleted.v1", "YES"]
         app.launch()
@@ -1374,7 +1323,6 @@ final class Jotley_iOSUITests: XCTestCase {
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Untitled Note","folder":"Work","tags":[],"transcript":"AI and design guide the project research and planning.","summary":""}]"#
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
         app.launchEnvironment["JOTLEY_TEST_SUMMARY_TAGS"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-jotleySummaryNotificationsEnabled", "NO", "-jotleyWelcomeCompleted.v1", "YES",
                                "-jotley.autoTags", "YES", "-selectedThemeColor", "Magenta"]
         app.launch()
@@ -1440,7 +1388,6 @@ final class Jotley_iOSUITests: XCTestCase {
           "transcript":"Maya will review the launch plan and Sam will finish the accessibility checks.","summary":""},
          {"title":"Weekend plans","folder":"Personal","tags":["Home"],"transcript":"Pick up the groceries.","summary":""}]
         """#
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-jotleyWelcomeCompleted.v1", "YES", "-selectedThemeColor", "Purple"]
         let title = app.staticTexts["noteDetailTitle"]
         let folder = app.buttons["noteDetailFolderPicker"]
@@ -1549,7 +1496,6 @@ final class Jotley_iOSUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_TEST_INLINE_NOTE_HEADERS"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         var fixture: [[String: Any]] = []
         for index in 0..<48 {
             let dayOffset = index / 3 * 86400
@@ -1906,7 +1852,6 @@ final class Jotley_iOSUITests: XCTestCase {
 
     @MainActor func testSummaryContinuesAfterLeavingNoteAndBackgroundingApp() throws {
         let app = XCUIApplication()
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ##"[{"title":"Background summary","folder":"","tags":[],"transcript":"Maya reviews Friday.","summary":"Existing summary"}]"##
         app.launchEnvironment["JOTLEY_TEST_SUMMARY_SCROLL"] = "1"
         app.launch()
@@ -1941,7 +1886,6 @@ final class Jotley_iOSUITests: XCTestCase {
         }
         let app = XCUIApplication()
         app.launchArguments = ["-transcriptionLanguage", "en-US"]
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Dark"
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ##"[{"title":"Weekly Design Review","folder":"Work","tags":[],"transcript":"We agreed to keep live transcription simple. Maya will test the microphone on Friday. Sam will review summary templates on Monday.","summary":"# Key Decisions\nKeep live transcription simple.\n\n## Next Steps\n- Maya: test the microphone on Friday.\n- Sam: review summary templates on Monday."}]"##
         app.launch()
@@ -2006,7 +1950,6 @@ final class Jotley_iOSUITests: XCTestCase {
             throw XCTSkip("Apple summary model is not ready in this simulator")
         }
         let app = XCUIApplication()
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         let transcript = Array(repeating: "Maya owns accessibility testing for the native notes app. Sam will check that transcripts remain on the device. The team agreed to review the completed checklist on Friday and keep all features free.", count: 192).joined(separator: "\n\n")
         let fixture = [["title": "Weekly accessibility review", "folder": "Work", "tags": ["meeting"], "transcript": transcript, "summary": ""]] as [[String: Any]]
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = String(decoding: try JSONSerialization.data(withJSONObject: fixture), as: UTF8.self)
@@ -2040,7 +1983,6 @@ final class Jotley_iOSUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = "[]"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_TEST_TRANSCRIPTION_LIFECYCLE"] = "layout"
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] =
             ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"]?.hasPrefix("iPad") == true ? "Light" : "Dark"
@@ -2193,7 +2135,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = "[]"
         app.launchEnvironment["JOTLEY_TEST_TRANSCRIPTION_LIFECYCLE"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-selectedThemeColor", "Light Blue", "-jotleyWelcomeCompleted.v1", "YES"]
         app.launch()
         let start = app.buttons["notesListNewNoteButton"].firstMatch
@@ -2504,160 +2445,32 @@ final class Jotley_iOSUITests: XCTestCase {
 
     #if DEBUG
 
-    @MainActor private func revealSettingsAction(_ identifier: String, in app: XCUIApplication) {
-        let action = app.buttons[identifier]
-        let form = app.descendants(matching: .any)["settingsForm"].firstMatch
-        let feedback = app.buttons["settingsFeedbackJotley"]
-        for _ in 0..<24 where !action.isHittable {
-            let above = action.exists
-                ? action.frame.midY < form.frame.midY
-                : identifier == "settingsAppHelp" && feedback.isHittable
-            let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.37 : 0.73))
-            let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.73 : 0.37))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
-        }
-        XCTAssertTrue(action.isHittable, app.debugDescription)
-    }
-
-    @MainActor private func openInlineSupportSettings(_ app: XCUIApplication) {
-        showNotesLibrary(app)
-        let settings = app.buttons["notesListSettingsButton"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10)); settings.tap()
-        let feedback = app.buttons["settingsFeedbackJotley"]
-        let form = app.descendants(matching: .any)["settingsForm"].firstMatch
-        for _ in 0..<12 where !feedback.isHittable {
-            if feedback.exists && feedback.frame.maxY < form.frame.minY { form.swipeDown() }
-            else { form.swipeUp() }
-        }
-        XCTAssertTrue(feedback.isHittable, app.debugDescription)
-        XCTAssertTrue(app.buttons["settingsDoneButton"].isHittable, app.debugDescription)
-        XCTAssertFalse(app.staticTexts["jotleySupportTitle"].exists)
-    }
-
-    @MainActor func testSupportCardIncludesAllFourFreeOptions() {
+    /// Settings carries no support, feedback, sharing or promotion links.
+    @MainActor func testSettingsHaveNoSupportFeedbackOrPromotionLinks() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Launch planning","folder":"Work","tags":[],"transcript":"Review the next steps.","summary":"Share the launch plan."}]"#
-        app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments += ["-AppleLanguages", "(en)", "-selectedThemeColor", "Purple"]
-        app.launch()
-        openInlineSupportSettings(app)
-        revealSettingsAction("settingsSupportJotleyCard", in: app)
-        app.buttons["settingsSupportJotleyCard"].tap()
-        XCTAssertTrue(app.staticTexts["jotleySupportTitle"].waitForExistence(timeout: 8))
-        for id in ["jotleySupportFeedback", "jotleySupportShare", "jotleySupportHelp", "jotleySupportApps"] {
-            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: id).firstMatch.isHittable, id)
-        }
-        XCTAssertFalse(app.descendants(matching: .any)["jotleySupportTip"].exists)
-        attachSupportReview("four-free-support-options")
-        app.buttons["jotleySupportDismiss"].tap()
-        XCTAssertTrue(app.buttons["settingsDoneButton"].isHittable)
-    }
-
-    @MainActor func testSupportCardDismissControlsWithAccessibilityText() {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = "[]"
-        app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Dark"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
-        app.launchArguments += ["-AppleLanguages", "(en)", "-selectedThemeColor", "Purple",
-                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         app.launch()
         showNotesLibrary(app)
         let settings = app.buttons["notesListSettingsButton"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10))
-        settings.tap()
-        revealSettingsAction("settingsSupportJotleyCard", in: app)
-        app.buttons["settingsSupportJotleyCard"].tap()
-        XCTAssertTrue(app.staticTexts["jotleySupportTitle"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["jotleySupportClose"].isHittable)
-        XCTAssertTrue(app.buttons["jotleySupportDismiss"].isHittable)
-        attachSupportReview("support-accessibility-text")
-        app.buttons["jotleySupportDismiss"].tap()
-        XCTAssertTrue(app.buttons["settingsDoneButton"].isHittable)
-    }
-
-    @MainActor private func attachSupportReview(_ name: String) {
-        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screenshot.name = name
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-    }
-
-    @MainActor func testSupportActionsLiveDirectlyInSettingsAndShareReturnsThere() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #" [{"title":"Support verification","folder":"Work","tags":[],"transcript":"Local notes stay private.","summary":"A useful summary."}] "#
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "6"
-        app.launchEnvironment["JOTLEY_TEST_STOREFRONT"] = "USA"
-        app.launchArguments = ["-selectedThemeColor", "Purple"]
-        for mode in ["Dark", "Light"] {
-            app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = mode
-            app.launch()
-            XCTAssertTrue(app.buttons["notesListNewNoteButton"].waitForExistence(timeout: 15))
-            XCTAssertFalse(app.staticTexts["jotleySupportTitle"].exists)
-            openInlineSupportSettings(app)
-            let actions = ["settingsRateJotley", "settingsShareJotley", "settingsFeedbackJotley"].map { app.buttons[$0] }
-            XCTAssertTrue(actions[1].waitForExistence(timeout: 10))
-            for action in actions {
-                XCTAssertTrue(action.isHittable)
-                XCTAssertGreaterThanOrEqual(action.frame.height, 44)
-                XCTAssertGreaterThan(action.frame.width, 200)
-                XCTAssertEqual(action.frame.minX, actions[0].frame.minX, accuracy: 2)
-            }
-            for index in 1..<actions.count { XCTAssertLessThanOrEqual(actions[index - 1].frame.maxY, actions[index].frame.minY) }
-            let attachment = XCTAttachment(screenshot: app.screenshot())
-            attachment.name = "Inline Settings support - \(mode)"; attachment.lifetime = .keepAlways; add(attachment)
-            if mode == "Light" {
-                actions[1].tap()
-                let copyCell = app.cells["Copy"]
-                if copyCell.waitForExistence(timeout: 10) { copyCell.tap() }
-                else {
-                    let copyButton = app.buttons["Copy"]
-                    XCTAssertTrue(copyButton.waitForExistence(timeout: 5), app.debugDescription); copyButton.tap()
-                }
-                XCTAssertTrue(app.buttons["settingsFeedbackJotley"].waitForExistence(timeout: 5))
-                XCTAssertTrue(app.buttons["settingsDoneButton"].isHittable)
-                XCTAssertFalse(app.staticTexts["jotleySupportTitle"].exists)
-            }
-            app.terminate()
+        XCTAssertTrue(settings.waitForExistence(timeout: 10)); settings.tap()
+        let form = app.descendants(matching: .any)["settingsForm"].firstMatch
+        XCTAssertTrue(form.waitForExistence(timeout: 10))
+        let welcome = app.buttons["settingsWelcomeJotley"]
+        for _ in 0..<16 where !welcome.isHittable { form.swipeUp() }
+        XCTAssertTrue(welcome.isHittable, app.debugDescription)
+        for id in ["settingsAppHelp", "settingsSupportReminderCard", "settingsShareJotley", "settingsFeedbackJotley",
+                   "settingsSupportJotleyCard", "settingsAtomProduct", "settingsRateJotley"] {
+            XCTAssertFalse(app.descendants(matching: .any)[id].exists, id)
         }
-        app.launchEnvironment.removeValue(forKey: "JOTLEY_TEST_ENGAGEMENT_COUNT")
-        app.launch(); openInlineSupportSettings(app)
-        XCTAssertTrue(app.buttons["settingsShareJotley"].isHittable)
-    }
-
-    @MainActor func testSettingsShowsAtomAppsLink() {
-        let app = XCUIApplication()
-        app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #" [{"title":"Settings preview","folder":"Work","tags":[],"transcript":"Sample transcript.","summary":""}] "#
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
-        openInlineSupportSettings(app)
-        let link = app.staticTexts["More Free Apps from Project ATOM"]
-        let form = app.descendants(matching: .any)["settingsForm"].firstMatch
-        for _ in 0..<3 where !link.isHittable { form.swipeUp() }
-        XCTAssertTrue(link.isHittable, app.debugDescription)
-        attachSupportReview("Jotley Settings - More Free Apps")
-    }
-
-    @MainActor func testSettingsAboutShowsProjectAtomCredit() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #" [{"title":"Settings preview","folder":"Work","tags":[],"transcript":"Sample transcript.","summary":""}] "#
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
-        openInlineSupportSettings(app)
-        let credit = app.descendants(matching: .any)["settingsAtomProduct"].firstMatch
-        let form = app.descendants(matching: .any)["settingsForm"].firstMatch
-        for _ in 0..<8 where !credit.isHittable { form.swipeUp() }
-        form.swipeUp()
-        XCTAssertTrue(credit.isHittable, app.debugDescription)
-        XCTAssertTrue(app.staticTexts["A Project ATOM project"].exists)
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "Protomota")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "Project ATOM")).firstMatch.exists)
         let screenshot = XCUIScreen.main.screenshot()
-        if let path = ProcessInfo.processInfo.environment["JOTLEY_CREDIT_SCREENSHOT"] {
+        if let path = ProcessInfo.processInfo.environment["JOTLEY_SETTINGS_SCREENSHOT"] {
             try screenshot.pngRepresentation.write(to: URL(fileURLWithPath: path))
         }
-        attachSupportReview("Jotley Settings - Project ATOM credit")
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = "Settings without support links"; attachment.lifetime = .keepAlways; add(attachment)
     }
 
     @MainActor func testActualSummaryCompletionDoesNotInterruptWithCustomReviewMenu() throws {
@@ -2670,7 +2483,6 @@ final class Jotley_iOSUITests: XCTestCase {
         [{"title":"Support milestone","folder":"Work","tags":[],"transcript":"We agreed to keep recordings offline. Maya will test the microphone and Sam will verify the summary templates.","summary":""}]
         """#
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "5"
         app.launchEnvironment["JOTLEY_TEST_STOREFRONT"] = "USA"
         app.launch()
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'notesListNoteRow-'")).firstMatch
@@ -2683,7 +2495,7 @@ final class Jotley_iOSUITests: XCTestCase {
         let finished = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: cancel)
         wait(for: [finished], timeout: 60)
         XCTAssertFalse(generate.exists)
-        XCTAssertFalse(app.staticTexts["jotleySupportTitle"].waitForExistence(timeout: 3), "The sixth saved action must not trigger a custom review prompt")
+        XCTAssertFalse(app.staticTexts["jotleySupportTitle"].waitForExistence(timeout: 3), "A saved summary must not trigger any prompt")
         XCTAssertTrue(app.descendants(matching: .any)["noteDetailSummaryContent"].exists)
     }
     @MainActor func testNativeNoteBackNavigationWithoutCustomSwipes() throws {
@@ -2695,7 +2507,6 @@ final class Jotley_iOSUITests: XCTestCase {
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"""
         [{"title":"Native navigation","folder":"Work","tags":[],"transcript":"These are the original spoken words.","summary":"## Summary\nA short overview.\n\n## Key Points\n- Keep navigation familiar."},{"title":"Swipe-delete regression","folder":"Work","tags":[],"transcript":"Disposable test note.","summary":""}]
         """#
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launch()
         let row = app.buttons.containing(.staticText, identifier: "Native navigation").firstMatch
         let window = app.windows.firstMatch
@@ -2755,7 +2566,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #" [{"title":"Transcript editing verification","folder":"Work","tags":[],"transcript":"Original words.","summary":""}] "#
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Dark"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-jotleyWelcomeCompleted.v1", "YES"]
         app.launch()
         showNotesLibrary(app)
@@ -2903,7 +2713,6 @@ final class Jotley_iOSUITests: XCTestCase {
     @MainActor func testSummaryModalEditingAndMarkdownLists() throws {
         for appearance in ["Dark", "Light"] {
             let app = XCUIApplication()
-            app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
             app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = appearance
             app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = ##"[{"title":"Summary editing verification","folder":"Work","tags":[],"transcript":"Original spoken words.","summary":"# Decisions\n- **Keep** the transcript.\n  - Follow up Friday.\n* Review the plan.\n+ Share the checklist.\n1. First step.\n2) Second step."}]"##
             app.launch()
@@ -3054,7 +2863,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-selectedThemeColor", "Purple", "-jotleyWelcomeCompleted.v1", "YES"]
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Dark"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"""
         [{"title":"Launch planning","folder":"Work","tags":[],"transcript":"The team will review the launch on Friday.\n\nMaya will send the revised notes.","summary":""}]
         """#
@@ -3350,7 +3158,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-selectedThemeColor", "Purple", "-jotleyWelcomeCompleted.v1", "YES"]
         app.launchEnvironment["JOTLEY_SCREENSHOT_CHAT_READY"] = "1"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_TEST_TRANSCRIPTION_LIFECYCLE"] = "1"
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"""
         [{"title":"Readable Ask AI controls","folder":"Work","tags":[],"transcript":"The team will review the launch on Friday.\n\nJason will send the revised notes.","summary":"## Summary\nThe team has a clear plan for Friday."}]
@@ -3433,7 +3240,6 @@ final class Jotley_iOSUITests: XCTestCase {
         app.launchEnvironment["JOTLEY_SCREENSHOT_CHAT_READY"] = "1"
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = #"[{"title":"Friday Launch Plan","folder":"Work","tags":["Design","Planning","Product"],"transcript":"Alex will finish accessibility checks Thursday. Sam will share the launch checklist. Maya leads the review Friday at 10:00.","summary":"The team agreed on a focused Friday launch.","messages":[{"role":"user","content":"Who is doing what before Friday?"},{"role":"assistant","content":"- **Alex:** finish the accessibility checks by Thursday.\n- **Sam:** share the launch checklist and gather feedback.\n- **Maya:** lead the final review on Friday at 10:00."}]}]"#
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchArguments = ["-selectedThemeColor", "Purple", "-jotleyWelcomeCompleted.v1", "YES"]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
@@ -3468,7 +3274,6 @@ final class Jotley_iOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["JOTLEY_SCREENSHOT_DATA"] = "[]"
         app.launchEnvironment["JOTLEY_SCREENSHOT_APPEARANCE"] = "Light"
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_TEST_TRANSCRIPTION_LIFECYCLE"] = "1"
         app.launchEnvironment["JOTLEY_SCREENSHOT_AUDIO_LEVELS"] = levels
         app.launchEnvironment["JOTLEY_SCREENSHOT_LIVE_TEXT"] = "Let’s keep Friday’s launch focused. One clear welcome, readable notes and a final review. Alex will finish the accessibility checks by Thursday. Sam will share the launch checklist."
@@ -3589,7 +3394,6 @@ final class Jotley_iOSUITests: XCTestCase {
   }
 ]
 """###
-        app.launchEnvironment["JOTLEY_TEST_ENGAGEMENT_COUNT"] = "0"
         app.launchEnvironment["JOTLEY_TEST_TRANSCRIPTION_LIFECYCLE"] = "1"
         app.launchEnvironment["JOTLEY_SCREENSHOT_LIVE_TEXT"] = "Let’s keep Friday’s launch focused. One clear welcome, readable notes and a final review. Alex will finish the accessibility checks by Thursday. Sam will share the launch checklist."
         func launch(_ theme: String = "Purple", _ appearance: String = "Light") {

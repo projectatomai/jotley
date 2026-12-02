@@ -27,10 +27,6 @@ struct JotleyiOSApp: App {
                     if ProcessInfo.processInfo.environment["JOTLEY_TEST_RESET_CUSTOM_WORDS"] == "1" {
                         UserDefaults.standard.removeObject(forKey: CustomSpeechWords.defaultsKey)
                     }
-                    if let progress = ProcessInfo.processInfo.environment["JOTLEY_TEST_ENGAGEMENT_COUNT"], let count = Int(progress) {
-                        UserDefaults.standard.set(count, forKey: JotleyEngagement.countKey)
-                        UserDefaults.standard.set(true, forKey: JotleyEngagement.reviewKey)
-                    }
                     let fixtureStore = try SharedPersistenceController(inMemory: true)
                     let samples = try JSONDecoder().decode([ScreenshotNote].self, from: data)
                     for (index, sample) in samples.enumerated() {

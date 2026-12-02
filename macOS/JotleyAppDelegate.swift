@@ -160,7 +160,7 @@ let kJotleyObsidianSyncFolderBookmarkDefaultsKey = "jotleyObsidianSyncFolderBook
     var isIdle: Bool {
         Self.allowsUpdate(recording: LocalAppModel.shared.recorder.recording,
                           recorderBusy: LocalAppModel.shared.recorder.isBusy,
-                          processing: LocalAppModel.shared.busy || JotleyEngagement.shared.processingCount > 0)
+                          processing: LocalAppModel.shared.busy || JotleyProcessing.shared.count > 0)
     }
     func start() {
         guard isEnabled, controller == nil else { return }

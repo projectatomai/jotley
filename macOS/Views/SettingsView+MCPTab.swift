@@ -78,13 +78,6 @@ extension SettingsView {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.callout).textSelection(.enabled)
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Need a hand?").font(.headline)
-                    Text("Report a bug or ask for help. Help is free. A community is coming. Check back at projectatom.ai").font(.callout).foregroundStyle(.secondary)
-                    JotleyAppHelpLink()
-                }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 14))
-
                 mcpDesktopSetup
 
                 AgentSkillSection()

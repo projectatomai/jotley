@@ -28,7 +28,6 @@ struct RootView: View {
             .observeThemeChanges()
             .modifier(JotleyOnboardingPresentation(replay: $showingWelcome))
             .onAppear { if MacScreenshotFixture.settingsSection != nil { showingSettingsSheet = true } }
-            .modifier(JotleyEngagementPrompts(isIdle: !onboardingInProgress && !showingSettingsSheet && !local.busy && !recorder.isRecording && !recorder.isBusy))
             .preferredColorScheme(themeManager.effectiveColorScheme)
             .safeAreaInset(edge: .bottom) {
                 if !onboardingInProgress && !local.message.isEmpty {

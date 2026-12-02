@@ -19,7 +19,6 @@ let package = Package(
             "Shared/Services/LibraryBackup.swift",
             "Shared/Services/SummarizationService.swift",
             "Shared/Services/SummaryTemplateStore.swift",
-            "Shared/Services/JotleySupportReminderRules.swift",
             "Shared/Services/TranscriptionService.swift",
             "macOS/ProcessTap/CoreAudioUtils.swift",
             "macOS/ProcessTap/ProcessTap.swift",
@@ -28,7 +27,7 @@ let package = Package(
         ], resources: [.process("Shared/Models/JotleyNotes.xcdatamodeld")],
         swiftSettings: [.enableUpcomingFeature("BareSlashRegexLiterals")]),
         .testTarget(name: "jotleyTests", dependencies: ["jotley"], path: "Tests/jotleyTests",
-                    sources: ["ContinuationResumerTests.swift", "SummaryTemplateTests.swift", "LibraryBackupTests.swift", "TranscriptEditingTests.swift", "AgentSkillInstallerTests.swift", "SupportReminderTests.swift"])
+                    sources: ["ContinuationResumerTests.swift", "SummaryTemplateTests.swift", "LibraryBackupTests.swift", "TranscriptEditingTests.swift", "AgentSkillInstallerTests.swift"])
     ],
     swiftLanguageModes: [.v5]
 )

@@ -2,9 +2,7 @@ import SwiftUI
 import AppKit
 
 extension SettingsView {
-    static let supportSectionID = "settingsSupportSection"
     var generalView: some View {
-        ScrollViewReader { scroller in
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 28) {
@@ -136,18 +134,9 @@ extension SettingsView {
                         }
                     }
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Support").font(.headline).id(Self.supportSectionID)
-                        JotleyAppHelpLink()
-                    }
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("Support Jotley").font(.headline)
-                        JotleySupportLinks()
-                    }
-                    VStack(alignment: .leading, spacing: 16) {
                         Text("About")
                             .font(.headline)
                         JotleyAboutLogo()
-                        AtomProductPill()
 
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -173,10 +162,6 @@ extension SettingsView {
                 }
             }
             .padding(32)
-        }
-        .onAppear {
-            if MacScreenshotFixture.settingsSection == "support" { scroller.scrollTo(Self.supportSectionID, anchor: .top) }
-        }
         }
         .task(id: [transcriptionLanguage, customWords]) { await checkModels() }
         .onDisappear { speechSetupTask?.cancel() }

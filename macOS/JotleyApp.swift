@@ -83,11 +83,6 @@ struct JotleyApp: App {
                         .disabled(!updates.canCheck || !updates.isIdle)
                 }
             }
-            CommandGroup(after: .help) {
-                Button("Send Feedback…") {
-                    NSWorkspace.shared.open(JotleyEngagement.feedbackURL)
-                }
-            }
             CommandGroup(replacing: .newItem) {
             Button("New Transcription") { Task { await appDelegate.activeNotesViewModel?.startNewNote() } }.keyboardShortcut("n")
         } }
@@ -113,7 +108,7 @@ enum MacScreenshotFixture {
         false
         #endif
     }
-    /// Debug fixtures can open Settings at a section, e.g. "support", for screenshots.
+    /// Debug fixtures can open Settings at a section, e.g. "general", for screenshots.
     static var settingsSection: String? {
         #if DEBUG
         isActive ? ProcessInfo.processInfo.environment["JOTLEY_SCREENSHOT_SETTINGS"] : nil

@@ -841,7 +841,6 @@ final class LiveTranscriptionManager: ObservableObject {
                                           projectName: organization?.projectName, filingSource: filingSource)
                 self.removeSummaryJob(); completed = true
                 await self.summaryNotifications.summarySaved(noteID: id)
-                JotleyEngagement.shared.completedSummary(result: result)
             } catch is CancellationError {
                 if !self.summaryPausedBySystem { self.removeSummaryJob() }
             } catch {

@@ -1,5 +1,4 @@
 import SwiftUI
-import StoreKit
 import FoundationModels
 import Combine
 import UserNotifications
@@ -432,43 +431,6 @@ struct JotleyAboutLogo: View {
     }
 }
 
-/// The in-app credit: "A Project ATOM project" with the atom icon, linking to projectatom.ai.
-struct AtomProductPill: View {
-    var body: some View {
-        Link(destination: URL(string: "https://projectatom.ai/")!) {
-            HStack(spacing: 8) {
-                Image("AtomIcon")
-                    .renderingMode(.original)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 24, height: 24)
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(.white.opacity(0.12))
-                    }
-                    .accessibilityHidden(true)
-                Text("A Project ATOM project")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Image(systemName: "arrow.up.right")
-                    .font(.caption.weight(.medium))
-                    .accessibilityHidden(true)
-            }
-            .padding(.leading, 10)
-            .padding(.trailing, 16)
-            .frame(minHeight: 44)
-            .foregroundStyle(.white)
-            .background(.black, in: Capsule())
-            .overlay { Capsule().strokeBorder(.white.opacity(0.14)) }
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .help("Visit projectatom.ai")
-        .accessibilityIdentifier("settingsAtomProduct")
-    }
-}
-
 struct JotleyLibraryWelcome: View {
     var hasNotes = false
     var canStart = true
@@ -822,660 +784,12 @@ struct JotleyClearChatConfirmation: View {
     }
 }
 
-// Local, device-only milestones. Failed, canceled and empty results never count.
-@MainActor final class JotleyEngagement: ObservableObject {
-    static let shared = JotleyEngagement()
-    static let countKey = "jotleyCompletedLocalSummaries"
-    static let reviewKey = "jotleyNativeReviewRequested"
-    static let clicksKey = "jotleySupportClickedActions.v1"
-    static let presentedAtKey = "jotleySupportReminderPresentedAt.v2"
-    /// Set by the card's "Don't show again" button. The card never opens on its own again.
-    static let dontShowAgainKey = "jotleySupportReminderDontShowAgain.v1"
-    // Retired keys from earlier reminder rules; cleared on launch.
-    static let legacyOptedOutKey = "jotleySupportRemindersOptedOut.v2"
-    static let legacyStoppedKey = "jotleySupportAutomaticRemindersStopped.v1"
-    static let legacyPresentedCountKey = "jotleySupportPresentedSummaryCount.v1"
-    static let website = URL(string: "https://jotley.ai")!
-    static let atomAppsURL = URL(string: "https://projectatom.ai/apps")!
-    static let feedbackURL = URL(string: "https://projectatom.ai/apps?app=jotley#feedback")!
-    enum Action: String, CaseIterable { case review, share, feedback, support, apps }
-    /// Every one of these needs a checkmark before the weekly reminder stops.
-    static let reminderActions: [Action] = [.feedback, .share, .support, .apps]
-    enum Prompt { case review, support }
-    @Published private(set) var completedActions: Int
-    @Published private(set) var clickedActions: Set<Action>
-    @Published private(set) var processingCount = 0
-    let usesCustomReminders: Bool
-    private let defaults: UserDefaults
-    private let now: () -> Date
-
-    init(defaults: UserDefaults = .standard, usesCustomReminders: Bool? = nil, now: @escaping () -> Date = Date.init) {
-        self.defaults = defaults
-        self.now = now
-        #if os(macOS) && !STORE_BUILD
-        self.usesCustomReminders = usesCustomReminders ?? true
-        #else
-        self.usesCustomReminders = usesCustomReminders ?? false
-        #endif
-        defaults.removeObject(forKey: Self.legacyOptedOutKey)
-        defaults.removeObject(forKey: Self.legacyStoppedKey)
-        defaults.removeObject(forKey: Self.legacyPresentedCountKey)
-        completedActions = max(0, defaults.integer(forKey: Self.countKey))
-        clickedActions = Set((defaults.stringArray(forKey: Self.clicksKey) ?? []).compactMap(Action.init(rawValue:)))
-    }
-    func completedSummary(result: String) {
-        guard !result.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        completedActions = min(max(completedActions, defaults.integer(forKey: Self.countKey)), 1_000_000_000) + 1
-        defaults.set(completedActions, forKey: Self.countKey)
-    }
-    func beginProcessing() { processingCount += 1 }
-    func endProcessing() { processingCount = max(0, processingCount - 1) }
-    private var storedClicks: Set<String> { Set(defaults.stringArray(forKey: Self.clicksKey) ?? []) }
-    func hasClicked(_ action: Action) -> Bool { storedClicks.contains(action.rawValue) }
-    var allReminderActionsClicked: Bool { JotleySupportReminderRules.allClicked(storedClicks) }
-    /// Returns true when this click checks the last of the four reminder actions.
-    @discardableResult func recordClick(_ action: Action) -> Bool {
-        var actions = storedClicks
-        actions.insert(action.rawValue)
-        defaults.set(actions.sorted(), forKey: Self.clicksKey)
-        clickedActions = Set(actions.compactMap(Action.init(rawValue:)))
-        return JotleySupportReminderRules.allClicked(actions)
-    }
-    /// Clears the checkmarks, so the weekly reminder returns until all four are checked again.
-    func resetClickedActions() {
-        defaults.removeObject(forKey: Self.clicksKey)
-        clickedActions = []
-    }
-    private var lastPresented: Date? {
-        let seconds = defaults.double(forKey: Self.presentedAtKey)
-        return seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil
-    }
-    var supportReminderDismissedForever: Bool { defaults.bool(forKey: Self.dontShowAgainKey) }
-    /// "Don't show again": the support card stops opening on its own. Settings still opens it.
-    func dontShowSupportReminderAgain() {
-        defaults.set(true, forKey: Self.dontShowAgainKey)
-        objectWillChange.send()
-    }
-    var hasPendingSupportReminder: Bool {
-        usesCustomReminders && JotleySupportReminderRules.isDue(
-            completed: completedActions, clicked: storedClicks, lastPresented: lastPresented, now: now(),
-            dontShowAgain: supportReminderDismissedForever)
-    }
-    // Claim before presentation so multiple windows cannot prompt twice.
-    func claimPrompt(isIdle: Bool, isProductionAppStore: Bool = false) -> Prompt? {
-        guard isIdle, processingCount == 0 else { return nil }
-        if usesCustomReminders {
-            guard hasPendingSupportReminder else { return nil }
-            defaults.set(now().timeIntervalSince1970, forKey: Self.presentedAtKey)
-            return .support
-        }
-        guard JotleySupportReminderRules.allowsNativeReview(
-            completed: completedActions, alreadyRequested: defaults.bool(forKey: Self.reviewKey),
-            clickedReview: hasClicked(.review), isProductionAppStore: isProductionAppStore) else { return nil }
-        defaults.set(true, forKey: Self.reviewKey)
-        return .review
-    }
-}
-
-enum JotleyReviewEnvironment {
-    /// Only a verified App Store install may show the native rating sheet.
-    static func isProductionAppStore() async -> Bool {
-        guard case .verified(let transaction) = try? await AppTransaction.shared else { return false }
-        return transaction.environment == .production
-    }
-}
-
-struct JotleyEngagementPrompts: ViewModifier {
-    let isIdle: Bool
-    @ObservedObject var engagement = JotleyEngagement.shared
-    @State private var showingSupport = false
-    @Environment(\.requestReview) private var requestReview
-    @Environment(\.scenePhase) private var scenePhase
-    private var presentationKey: String {
-        "\(engagement.completedActions)-\(engagement.processingCount)-\(isIdle)-\(scenePhase == .active)"
-    }
-    private var canPresent: Bool {
-        #if os(iOS)
-        return UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .filter { $0.activationState == .foregroundActive }
-            .flatMap(\.windows).contains { $0.isKeyWindow && $0.rootViewController?.presentedViewController == nil }
-        #else
-        return NSApp.isActive && NSApp.mainWindow?.attachedSheet == nil && NSApp.keyWindow?.isSheet == false
-        #endif
-    }
-    @ViewBuilder private func supportPresentation(_ content: Content) -> some View {
-        #if os(macOS)
-        content
-        .modifier(JotleySupportCardPresentation(isPresented: $showingSupport, engagement: engagement, isAutomatic: true))
-        .onChange(of: isIdle) { _, idle in
-            if !idle { showingSupport = false }
-        }
-        #else
-        content
-        #endif
-    }
-    func body(content: Content) -> some View {
-        supportPresentation(content)
-        .task(id: presentationKey) {
-            guard isIdle, scenePhase == .active else { return }
-            guard !engagement.usesCustomReminders || engagement.hasPendingSupportReminder else { return }
-            // Show the completed result first; transcribing/backgrounding cancels this task.
-            do { try await Task.sleep(for: .seconds(engagement.usesCustomReminders ? 11 : 2)) } catch { return }
-            // A different sheet or inactive window must not consume a reminder.
-            while engagement.usesCustomReminders && !canPresent {
-                guard !Task.isCancelled, isIdle, scenePhase == .active, engagement.hasPendingSupportReminder else { return }
-                do { try await Task.sleep(for: .seconds(1)) } catch { return }
-            }
-            guard !Task.isCancelled, isIdle, scenePhase == .active, canPresent else { return }
-            let production = engagement.usesCustomReminders ? false : await JotleyReviewEnvironment.isProductionAppStore()
-            guard !Task.isCancelled, isIdle, scenePhase == .active, canPresent else { return }
-            switch engagement.claimPrompt(isIdle: isIdle, isProductionAppStore: production) {
-            case .review: requestReview()
-            case .support: showingSupport = true
-            case nil: break
-            }
-        }
-    }
-}
-
-// Direct Mac downloads may repeat the styled card. Store editions keep automatic
-// requests native; the styled card is opened explicitly from Settings.
-struct JotleySupportCardPresentation: ViewModifier {
-    @Binding var isPresented: Bool
-    @ObservedObject var engagement = JotleyEngagement.shared
-    var isAutomatic = false
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private var supportOverlay: some View {
-        GeometryReader { geometry in
-            #if os(iOS)
-            let compact = geometry.size.width < 600
-            #else
-            let compact = false
-            #endif
-            let heightFraction = dynamicTypeSize.isAccessibilitySize || geometry.size.height < 800 ? 0.92 : 0.83
-            ZStack {
-                Color.black.opacity(0.45).ignoresSafeArea()
-                    .onTapGesture { isPresented = false }
-                    .accessibilityHidden(true)
-                JotleySupportView(engagement: engagement, isAutomatic: isAutomatic) { isPresented = false }
-                    .frame(maxWidth: max(0, min(geometry.size.width - (compact ? 24 : 48), 520)),
-                           maxHeight: max(0, min(geometry.size.height - 24,
-                                               compact ? geometry.size.height * heightFraction : 720)))
-                    .padding(.horizontal, compact ? 12 : 24)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .bottom : .center)
-            }
-            .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-    }
-    @ViewBuilder private func presentedContent(_ content: Content) -> some View {
-        #if os(iOS)
-        // A transparent modal host blocks background UIKit navigation and
-        // provides modal accessibility. All visible UI is our themed card.
-        content.fullScreenCover(isPresented: $isPresented) {
-            supportOverlay.presentationBackground(.clear)
-        }
-        #else
-        content.sheet(isPresented: $isPresented) {
-            JotleySupportView(engagement: engagement, isAutomatic: isAutomatic) { isPresented = false }
-                .frame(width: 600, height: 696)
-                .background(Color.themeBackground)
-        }
-        #endif
-    }
-    func body(content: Content) -> some View {
-        presentedContent(content)
-            .animation(.easeOut(duration: 0.18), value: isPresented)
-            #if DEBUG
-            // Screenshot hook: open the support card on launch.
-            .onAppear {
-                if ProcessInfo.processInfo.environment["JOTLEY_SHOW_SUPPORT_CARD"] == "1" { isPresented = true }
-            }
-            #endif
-    }
-}
-
-// Free ways to help: feedback, sharing, app help and more free apps.
-struct JotleySupportView: View {
-    @ObservedObject var engagement = JotleyEngagement.shared
-    var isAutomatic = false
-    let dismiss: () -> Void
-    @ObservedObject private var theme = ThemeManager.shared
-    @State private var contentHeight: CGFloat?
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.openURL) private var openURL
-    #if os(macOS)
-    @State private var shareAnchor = NSView()
-    @State private var didReset = false
-    #endif
-    var body: some View {
-        supportCard
-            .environment(\.colorScheme, theme.effectiveColorScheme ?? colorScheme)
-    }
-    @ViewBuilder private var supportCard: some View {
-        #if os(macOS)
-        macCard
-        #else
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                JotleyAboutLogo(size: 44)
-                Text("Free software.\nSupported by people.")
-                    .font(.system(.title2, design: .rounded).weight(.semibold))
-                    .foregroundStyle(Color.themeTextPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("jotleySupportTitle")
-                    .accessibilityAddTraits(.isHeader)
-                if !isAutomatic { closeButton(diameter: 44) }
-            }
-            .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 14)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(spacing: 8) {
-                        Button { visit(.feedback, url: JotleyEngagement.feedbackURL) } label: {
-                            actionLabel("Send Feedback", subtitle: "Help shape what comes next", icon: "bubble.left.and.bubble.right", kind: .feedback)
-                        }.buttonStyle(.plain).accessibilityIdentifier("jotleySupportFeedback")
-                        ShareLink(item: JotleyEngagement.website) {
-                            actionLabel("Share Jotley", subtitle: "Help others discover Jotley", icon: "square.and.arrow.up", kind: .share)
-                        }
-                        .simultaneousGesture(TapGesture().onEnded { engagement.recordClick(.share) })
-                        .buttonStyle(.plain).accessibilityIdentifier("jotleySupportShare")
-                        Button { visit(.support, url: JotleySupportURLs.community) } label: {
-                            actionLabel("Community Coming Soon", subtitle: "Check back at projectatom.ai", icon: "person.2", kind: .support)
-                        }.buttonStyle(.plain).accessibilityIdentifier("jotleySupportHelp")
-                        Button { visit(.apps, url: JotleyEngagement.atomAppsURL) } label: {
-                            actionLabel("More Free Apps from Project ATOM", subtitle: "Explore more free apps from our studio", icon: "square.grid.2x2", kind: .apps)
-                        }.buttonStyle(.plain).accessibilityIdentifier("jotleySupportApps")
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20).padding(.bottom, 12)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-            }
-            .frame(maxHeight: contentHeight)
-            .scrollBounceBehavior(.basedOnSize)
-            Rectangle().fill(Color.themeAccent.opacity(0.65)).frame(height: 1).padding(.horizontal, 24)
-            VStack(alignment: .leading, spacing: 8) {
-                supportFooter.frame(maxWidth: .infinity, alignment: .leading)
-                if isAutomatic { automaticDismissButtons } else { dismissButton(expandsHorizontally: true) }
-            }
-            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 12)
-        }
-        .multilineTextAlignment(.leading)
-        .background(Color.themeContentBackground, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Color.themeAccent.opacity(0.6), lineWidth: 1))
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.2), radius: 24, y: 12)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("jotleyStyledSupportPrompt")
-        #endif
-    }
-    #if os(macOS)
-    private var macCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 16) {
-                JotleyAboutLogo()
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(isAutomatic ? "YOUR SUMMARY, SAVED" : "RATINGS & SUPPORT")
-                        .font(.system(size: 12, weight: .bold)).tracking(1.4)
-                        .foregroundStyle(Color.themeTextSecondary)
-                    Text("Free software.\nSupported by people.")
-                        .font(.system(size: 28, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color.themeTextPrimary)
-                }
-                Spacer(minLength: 0)
-                if !isAutomatic { closeButton(diameter: 36) }
-            }.padding(.bottom, 22)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    VStack(spacing: 10) {
-                        Button { visit(.feedback, url: JotleyEngagement.feedbackURL) } label: {
-                            macAction("Send Feedback", detail: "Help shape what comes next",
-                                      icon: "bubble.left.and.bubble.right", kind: .feedback)
-                        }.buttonStyle(.plain).accessibilityIdentifier("jotleySupportFeedback")
-                        Button {
-                            engagement.recordClick(.share); didReset = false
-                            JotleySupportSharing.shared.present(from: shareAnchor, dismiss: dismiss)
-                        } label: {
-                            macAction("Share Jotley", detail: "Help others discover private voice notes",
-                                      icon: "square.and.arrow.up", kind: .share)
-                        }.buttonStyle(.plain).background(JotleySupportShareAnchor(view: shareAnchor))
-                            .accessibilityIdentifier("jotleySupportShare")
-                        Button { visit(.support, url: JotleySupportURLs.community) } label: {
-                            macAction("Community Coming Soon", detail: "Check back at projectatom.ai",
-                                      icon: "person.2", kind: .support)
-                        }.buttonStyle(.plain).accessibilityIdentifier("jotleySupportHelp")
-                        Button { visit(.apps, url: JotleyEngagement.atomAppsURL) } label: {
-                            macAction("More Free Apps from Project ATOM", detail: "Explore more free apps from our studio",
-                                      icon: "square.grid.2x2", kind: .apps)
-                        }.buttonStyle(.plain).accessibilityIdentifier("jotleySupportApps")
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(reminderStatus)
-                            .font(.system(size: 12)).foregroundStyle(Color.themeTextSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("jotleySupportReminderStatus")
-                        Button("Reset saved clicks") {
-                            engagement.resetClickedActions(); didReset = true
-                        }.buttonStyle(.plain).font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Color.themeTextPrimary)
-                            .padding(.vertical, 6).accessibilityIdentifier("jotleySupportReset")
-                    }
-                }.padding(.trailing, 2)
-            }.scrollBounceBehavior(.basedOnSize)
-            Text("Every Jotley feature is free. Sharing and feedback help it grow.")
-                .font(.system(size: 12)).foregroundStyle(Color.themeTextSecondary)
-                .padding(.top, 18)
-            if isAutomatic {
-                automaticDismissButtons.padding(.top, 14)
-            } else {
-                HStack(spacing: 18) {
-                    Spacer(minLength: 0)
-                    dismissButton()
-                }.padding(.top, 12)
-            }
-        }.padding(30)
-            .background(Color.themeContentBackground)
-            .accessibilityElement(children: .contain).accessibilityIdentifier("jotleyStyledSupportPrompt")
-    }
-    private var reminderStatus: String {
-        let marks = "Checkmarks show which buttons you’ve opened."
-        if didReset { return "Saved clicks reset. " + marks }
-        guard engagement.usesCustomReminders else { return marks }
-        if engagement.allReminderActionsClicked { return "All four are checked. Thank you! Reminders are done." }
-        return marks + " Later brings this card back in a week. Don’t show again stops it."
-    }
-    private func visit(_ action: JotleyEngagement.Action, url: URL) {
-        let finished = engagement.recordClick(action); didReset = false
-        openURL(url)
-        if finished && isAutomatic { dismiss() }
-    }
-    private func macAction(_ title: LocalizedStringKey, detail: LocalizedStringKey, icon: String,
-                           kind: JotleyEngagement.Action? = nil) -> some View {
-        let clicked = kind.map { engagement.hasClicked($0) } ?? false
-        return HStack(spacing: 14) {
-            Image(systemName: icon).font(.system(size: 23))
-                .foregroundStyle(Color.themePrimaryAccent).frame(width: 30)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 16, weight: .semibold))
-                Text(detail).font(.system(size: 13))
-                    .foregroundStyle(Color.themeTextSecondary)
-            }.fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Image(systemName: clicked ? "checkmark.circle.fill" : "arrow.up.right")
-                .font(.system(size: 15)).foregroundStyle(Color.themePrimaryAccent)
-                .accessibilityHidden(true)
-        }.foregroundStyle(Color.themeTextPrimary)
-            .padding(.horizontal, 16).padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).contentShape(Rectangle())
-            .overlay { supportActionOutline }
-            .accessibilityValue(clicked ? Text("Previously clicked") : Text(""))
-    }
-    #endif
-    private func cardFont(_ mobile: Font, macSize: CGFloat, weight: Font.Weight = .regular) -> Font {
-        #if os(macOS)
-        // Native macOS semantic fonts are much smaller than the phone card's.
-        return .system(size: macSize, weight: weight)
-        #else
-        return mobile
-        #endif
-    }
-    private var supportFooter: some View {
-        Text("Every Jotley feature is free. Sharing and feedback help it grow.")
-            .font(cardFont(.caption, macSize: 14)).foregroundColor(.themeTextSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-    private func closeButton(diameter: CGFloat) -> some View {
-        #if os(macOS)
-        let usesTranslucentMaterial = true
-        #else
-        let usesTranslucentMaterial = false
-        #endif
-        return Button(action: dismiss) {
-            Image(systemName: "xmark").font(.subheadline.weight(.semibold))
-        }
-        .buttonStyle(JotleyGlassButtonStyle(circular: true, diameter: diameter,
-                                           usesTranslucentMaterial: usesTranslucentMaterial))
-        .accessibilityLabel("Close support message")
-        .accessibilityIdentifier("jotleySupportClose")
-    }
-    /// An automatic card offers exactly two ways out: a quiet "Don't show again" on the far
-    /// leading edge, which stops it for good, and the prominent "Later" pill on the trailing
-    /// edge, which brings the card back after a week.
-    private var automaticDismissButtons: some View {
-        HStack(spacing: 16) {
-            Button {
-                engagement.dontShowSupportReminderAgain()
-                dismiss()
-            } label: {
-                Text("Don’t show again")
-                    .font(cardFont(.subheadline, macSize: 13, weight: .medium))
-                    .foregroundStyle(Color.themeTextSecondary)
-                    .padding(.vertical, 8)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("jotleySupportDontShowAgain")
-            Spacer(minLength: 24)
-            Button(action: dismiss) {
-                Text("Later")
-                    .font(cardFont(.body.weight(.semibold), macSize: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 34)
-                    .frame(minHeight: 44)
-                    .background(Color.themePrimaryAccent, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier("jotleySupportLater")
-        }
-        .frame(maxWidth: .infinity)
-    }
-    private func dismissButton(expandsHorizontally: Bool = false) -> some View {
-        let button = Button(action: dismiss) {
-            Text(isAutomatic ? "Back to Notes" : "Back to Settings")
-                .frame(maxWidth: expandsHorizontally ? .infinity : nil)
-        }
-        .keyboardShortcut(.cancelAction)
-        .accessibilityIdentifier("jotleySupportDismiss")
-        #if os(macOS)
-        return button
-            .font(.subheadline.weight(.semibold))
-            .buttonStyle(JotleyGlassButtonStyle(floatsOverContent: true, usesTranslucentMaterial: true))
-            .fixedSize(horizontal: true, vertical: false)
-        #else
-        return button
-        .jotleyDismissButtonStyle(expandsHorizontally: expandsHorizontally)
-        .overlay {
-            Capsule().strokeBorder(.primary.opacity(0.16), lineWidth: 1)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        #endif
-    }
-    #if os(iOS)
-    private func visit(_ action: JotleyEngagement.Action, url: URL) {
-        engagement.recordClick(action)
-        openURL(url)
-    }
-    #endif
-    private func actionLabel(_ title: LocalizedStringKey, subtitle: LocalizedStringKey, icon: String,
-                             kind: JotleyEngagement.Action) -> some View {
-        let clicked = engagement.hasClicked(kind)
-        return HStack(spacing: 14) {
-            Image(systemName: icon).font(cardFont(.title3, macSize: 22))
-                .foregroundStyle(Color.themePrimaryAccent).frame(width: 28)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(cardFont(.body.weight(.semibold), macSize: 17, weight: .semibold)).foregroundStyle(Color.themeTextPrimary)
-                Text(subtitle).font(cardFont(.caption, macSize: 14)).foregroundStyle(Color.themeTextSecondary)
-            }.fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Image(systemName: clicked ? "checkmark.circle.fill" : "arrow.up.right")
-                .font(cardFont(.caption, macSize: 14))
-                .foregroundStyle(clicked ? Color.themePrimaryAccent : Color.themeTextSecondary)
-                .accessibilityHidden(true)
-        }
-        .accessibilityValue(clicked ? Text("Previously clicked") : Text(""))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 52)
-        .contentShape(Rectangle())
-        .overlay { supportActionOutline }
-    }
-    private var supportActionOutline: some View {
-        RoundedRectangle(cornerRadius: 14)
-            .strokeBorder(theme.currentThemeColor.color(in: colorScheme), lineWidth: 1)
-            .allowsHitTesting(false)
-    }
-
-}
-
-#if os(macOS)
-private struct JotleySupportShareAnchor: NSViewRepresentable {
-    let view: NSView
-    func makeNSView(context: Context) -> NSView { view }
-    func updateNSView(_ nsView: NSView, context: Context) {}
-}
-
-// Retain sharing outside the support view so its picker survives that sheet closing.
-@MainActor private final class JotleySupportSharing: NSObject, NSSharingServicePickerDelegate {
-    static let shared = JotleySupportSharing()
-    private var picker: NSSharingServicePicker?
-    private var presentation: Task<Void, Never>?
-    func present(from anchor: NSView, dismiss: () -> Void) {
-        let parent = anchor.window?.sheetParent ?? NSApp.mainWindow
-        dismiss()
-        presentation?.cancel()
-        presentation = Task { @MainActor in
-            guard let parent else { return }
-            // Let SwiftUI detach the dismissed sheet before anchoring the share picker.
-            for _ in 0..<30 where parent.attachedSheet != nil {
-                do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
-            }
-            guard !Task.isCancelled, parent.isVisible, parent.attachedSheet == nil,
-                  let content = parent.contentView else { return }
-            let picker = NSSharingServicePicker(items: [JotleyEngagement.website])
-            self.picker = picker
-            picker.delegate = self
-            picker.show(relativeTo: NSRect(x: content.bounds.midX, y: content.bounds.midY, width: 1, height: 1),
-                        of: content, preferredEdge: .minY)
-        }
-    }
-    func sharingServicePicker(_ sharingServicePicker: NSSharingServicePicker, didChoose service: NSSharingService?) {
-        picker = nil
-    }
-}
-#endif
-
-enum JotleySupportURLs {
-    static let help = URL(string: "https://projectatom.ai/apps?app=jotley#feedback")!
-    static let community = URL(string: "https://projectatom.ai/")!
-}
-
-struct JotleyAppHelpLink: View {
-    @Environment(\.openURL) private var openURL
-    var body: some View {
-        Button {
-            JotleyEngagement.shared.recordClick(.support)
-            openURL(JotleySupportURLs.help)
-        } label: {
-            JotleyAccentIconLabel(title: "Send Feedback", systemImage: "bubble.left.and.bubble.right")
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("settingsAppHelp")
-    }
-}
-
-struct JotleySupportLinks: View {
-    @State private var showingSupport = false
-    @Environment(\.openURL) private var openURL
-    var body: some View {
-        #if os(iOS)
-        mobileRows
-        #else
-        VStack(alignment: .leading, spacing: 16) {
-            Button { showingSupport = true } label: {
-                JotleyAccentIconLabel(title: "Share or send feedback", systemImage: "heart")
-            }
-            .frame(minHeight: 44).accessibilityIdentifier("settingsSupportReminderCard")
-            Group {
-                #if os(macOS)
-                Button {
-                    JotleyEngagement.shared.recordClick(.review)
-                    openURL(JotleyEngagement.feedbackURL)
-                } label: { reviewLabel }
-                #else
-                Link(destination: JotleyEngagement.feedbackURL) { reviewLabel }
-                #endif
-            }
-            .accessibilityIdentifier("settingsRateJotley")
-            Button { showingSupport = true } label: {
-                JotleyAccentIconLabel(title: supportTitle, systemImage: "info.circle")
-            }
-            .frame(minHeight: 44).accessibilityIdentifier("settingsSupportJotleyCard")
-            Button {
-                JotleyEngagement.shared.recordClick(.apps)
-                openURL(JotleyEngagement.atomAppsURL)
-            } label: {
-                JotleyAccentIconLabel(title: "More Free Apps from Project ATOM", systemImage: "square.grid.2x2")
-            }
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("settingsAtomApps")
-        }
-        .buttonStyle(.plain)
-        #if os(iOS)
-        .tint(Color.themeActionText)
-        #endif
-        .modifier(JotleySupportCardPresentation(isPresented: $showingSupport))
-        #endif
-    }
-    #if os(iOS)
-    private var mobileRows: some View {
-        Group {
-            Button { showingSupport = true } label: {
-                supportRow("Share or send feedback", systemImage: "heart")
-            }
-            .accessibilityIdentifier("settingsSupportReminderCard")
-            Button { visit(.review, url: JotleyEngagement.feedbackURL) } label: {
-                supportRow("Share Your Experience", systemImage: "star")
-            }
-            .accessibilityIdentifier("settingsRateJotley")
-            ShareLink(item: JotleyEngagement.website) {
-                supportRow("Share Jotley", systemImage: "square.and.arrow.up")
-            }
-            .simultaneousGesture(TapGesture().onEnded { JotleyEngagement.shared.recordClick(.share) })
-            .accessibilityIdentifier("settingsShareJotley")
-            Button { visit(.feedback, url: JotleyEngagement.feedbackURL) } label: {
-                supportRow("Send Feedback", systemImage: "bubble.left.and.bubble.right")
-            }
-            .accessibilityIdentifier("settingsFeedbackJotley")
-            Button { visit(.apps, url: JotleyEngagement.atomAppsURL) } label: {
-                supportRow("More Free Apps from Project ATOM", systemImage: "square.grid.2x2")
-            }
-            .accessibilityIdentifier("settingsAtomApps")
-            Button { showingSupport = true } label: {
-                supportRow("More Information & Support", systemImage: "info.circle")
-            }
-            .accessibilityIdentifier("settingsSupportJotleyCard")
-            // One presenter per Form; a Group modifier would attach to every row.
-            .modifier(JotleySupportCardPresentation(isPresented: $showingSupport))
-        }
-        .buttonStyle(.plain)
-    }
-    private func supportRow(_ title: LocalizedStringKey, systemImage: String) -> some View {
-        MobileActionLabel(title, systemImage: systemImage)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-    }
-    private func visit(_ action: JotleyEngagement.Action, url: URL) {
-        JotleyEngagement.shared.recordClick(action)
-        openURL(url)
-    }
-    #endif
-    private var reviewLabel: some View {
-        JotleyAccentIconLabel(title: "Share Your Experience", systemImage: "star").frame(minHeight: 44)
-    }
-    private var supportTitle: LocalizedStringKey { "More Information & Support" }
+// Counts summaries in progress so updates wait until they finish.
+@MainActor final class JotleyProcessing {
+    static let shared = JotleyProcessing()
+    private(set) var count = 0
+    func begin() { count += 1 }
+    func end() { count = max(0, count - 1) }
 }
 
 // One local completion flag across windows; replay never changes notes or permissions.
@@ -1554,7 +868,6 @@ struct JotleyOnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.colorScheme) private var colorScheme
     @State private var showingLanguages = false
@@ -1580,14 +893,12 @@ struct JotleyOnboardingView: View {
     #endif
     private var steps: [String] {
         #if os(macOS)
-        ["Welcome", "Intelligence", "Language", "Microphone", "System audio", "Notifications", "Support"]
+        ["Welcome", "Intelligence", "Language", "Microphone", "System audio", "Notifications"]
         #else
-        ["Welcome", "Intelligence", "Language", "Microphone", "Notifications", "Support"]
+        ["Welcome", "Intelligence", "Language", "Microphone", "Notifications"]
         #endif
     }
-    private var supportStep: Int { steps.count - 1 }
-    private var notificationsStep: Int { supportStep - 1 }
-    private var isSupportStep: Bool { step == supportStep }
+    private var notificationsStep: Int { steps.count - 1 }
     private var accent: Color { theme.currentThemeColor.color(in: colorScheme) }
     private var ink: Color { colorScheme == .dark ? Color(white: 0.94) : Color(red: 0.14, green: 0.11, blue: 0.19) }
     private var actionInk: Color { .primary }
@@ -1595,7 +906,7 @@ struct JotleyOnboardingView: View {
     private var onboardingBackground: Color { colorScheme == .dark ? .themeDarkBackground : .themeLightBackground }
     private func title(for page: Int, twoLines: Bool = false) -> String {
         if page == notificationsStep { return "Summary notifications" }
-        if twoLines && page != supportStep {
+        if twoLines {
             return switch page {
             case 0: "Stay in the\nconversation."
             case 1: "Find clarity in\nevery conversation."
@@ -1604,7 +915,6 @@ struct JotleyOnboardingView: View {
             default: "Bring app audio along."
             }
         }
-        if page == supportStep { return "Free software.\nSupported by people." }
         return switch page {
         case 0: "Stay in the conversation."
         case 1: "Find the useful parts."
@@ -1615,7 +925,6 @@ struct JotleyOnboardingView: View {
     }
     private func subtitle(for page: Int) -> String {
         if page == notificationsStep { return "Get a local alert when your summary is saved." }
-        if page == supportStep { return "All note-taking features are free.\nNo subscription, no account." }
         return switch page {
         case 0: "Your thoughts become clear notes.\nYou get to be there for the moment."
         case 1: "Summaries, useful titles and answers.\nPowered by Apple Intelligence on your device."
@@ -1810,29 +1119,6 @@ struct JotleyOnboardingView: View {
                     .frame(minHeight: (dense ? 48 : 64) * scale, alignment: .topLeading)
             }
             switch page {
-            case let value where value == supportStep:
-                Text("Enjoying Jotley? Share it with a friend or tell us what you think on projectatom.ai.")
-                    .font(.callout).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 10) {
-                    ShareLink(item: JotleyEngagement.website) {
-                        Label("Share Jotley", systemImage: "square.and.arrow.up")
-                            .font(.body.weight(.semibold)).foregroundStyle(actionInk).frame(maxWidth: .infinity)
-                    }
-                    .simultaneousGesture(TapGesture().onEnded { JotleyEngagement.shared.recordClick(.share) })
-                    .accessibilityIdentifier("onboardingShareJotley")
-                    Button {
-                        JotleyEngagement.shared.recordClick(.review)
-                        openURL(JotleyEngagement.feedbackURL)
-                    } label: {
-                        Label("Share Your Experience", systemImage: "star")
-                            .font(.body.weight(.semibold)).foregroundStyle(actionInk).frame(maxWidth: .infinity)
-                    }
-                    .accessibilityIdentifier("onboardingReviewJotley")
-                }
-                .buttonStyle(JotleyGlassButtonStyle())
-                Text("You can find these options again in Settings.")
-                    .font(.footnote).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("onboardingSupportSettingsHint")
             case 0:
                 feature("Private by design", detail: "Speech and AI run on this device. Optional private iCloud sync is yours to control.", icon: "lock.shield", dense: dense, scale: scale)
                 feature("Free note-taking. No account needed.", detail: "Every feature is free, with no subscription.", icon: "heart", dense: dense, scale: scale)
@@ -1978,7 +1264,6 @@ struct JotleyOnboardingView: View {
             .accessibilityElement(children: .combine)
     }
     private func illustrationAsset(for page: Int) -> String {
-        if page == supportStep { return "onboarding-support" }
         if page == notificationsStep { return "onboarding-intelligence" }
         return switch page {
         case 0: "onboarding-welcome"
@@ -2030,12 +1315,11 @@ struct JotleyOnboardingView: View {
                         .allowsHitTesting(step > 0).accessibilityHidden(step == 0)
                 }
                 Button {
-                    if isSupportStep { finish() }
-                    else if step == notificationsStep {
+                    if step == notificationsStep {
                         if !completed && summaryNotificationsEnabled {
                             JotleySummaryNotifications.shared.prepareForSummary()
                         }
-                        changeStep(supportStep)
+                        finish()
                     }
                     else if step == 3 {
                         if microphoneAllowed || microphoneDenied { advancePastMicrophone() }
@@ -2085,7 +1369,7 @@ struct JotleyOnboardingView: View {
         .font(.subheadline.weight(.medium)).controlSize(.small).foregroundStyle(actionInk)
     }
     private var primaryTitle: String {
-        if isSupportStep { return "Open Jotley" }
+        if step == notificationsStep { return "Open Jotley" }
         if step == 3 {
             #if os(macOS)
             return microphoneAllowed || microphoneDenied ? "Continue" : "Allow Microphone"

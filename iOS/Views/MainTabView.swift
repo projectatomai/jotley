@@ -195,7 +195,6 @@ struct MainTabView: View {
         .alert("Jotley", isPresented: Binding(get: { transcriptionManager.errorMessage != nil && !transcriptionManager.captureScreenVisible && newTranscriptionNote == nil && !showingTranscriptionModal && !transcriptionManager.isTranscribing && !transcriptionManager.busy }, set: { if !$0 { Task { @MainActor in transcriptionManager.errorMessage = nil } } })) {
             Button("OK", role: .cancel) { transcriptionManager.errorMessage = nil }
         } message: { Text(transcriptionManager.errorMessage ?? "") }
-        .modifier(JotleyEngagementPrompts(isIdle: !onboardingInProgress && !showingSettings && !showingTranscriptionModal && !transcriptionManager.isTranscribing && !transcriptionManager.busy && transcriptionManager.summaryNoteID == nil && transcriptionManager.errorMessage == nil))
     }
     private func selectFirstNoteIfNeeded() {
         if let selectedNoteId, notes.contains(where: { !$0.isDeleted && $0.id == selectedNoteId }) {

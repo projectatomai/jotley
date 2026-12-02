@@ -265,10 +265,10 @@ import AppKit
         let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
             reason: "Finish on-device note summary")
         let task = Task { @MainActor in
-            JotleyEngagement.shared.beginProcessing()
+            JotleyProcessing.shared.begin()
             defer {
                 ProcessInfo.processInfo.endActivity(activity)
-                JotleyEngagement.shared.endProcessing()
+                JotleyProcessing.shared.end()
             }
             defer { endSummaryGeneration(for: note.objectID); streamingSummaryViewModel.summary = ""; streamingSummaryViewModel.progress = .preparing }
             do {
@@ -336,7 +336,6 @@ import AppKit
                                                            addingGeneratedTags: tags, autoFolder: folder,
                                                            projectName: organization?.projectName, filingSource: filingSource)
                 await summaryNotifications.summarySaved(noteID: note.id)
-                JotleyEngagement.shared.completedSummary(result: result)
                 NotificationCenter.default.post(name: Notification.Name("SummaryGenerationComplete"), object: nil,
                     userInfo: ["noteID": note.objectID, "summary": result])
             } catch is CancellationError { } catch { report(error) }

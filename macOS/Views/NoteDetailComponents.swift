@@ -207,9 +207,9 @@ struct LocalMacAskNoteView: View {
         inputFocused = false; preview = ""; error = nil
         let token = UUID(); generation = token
         let locale = locale
-        JotleyEngagement.shared.beginProcessing()
+        JotleyProcessing.shared.begin()
         task = Task { @MainActor in
-            defer { JotleyEngagement.shared.endProcessing() }
+            defer { JotleyProcessing.shared.end() }
             defer { if generation == token { generation = nil; task = nil; preview = "" } }
             do {
                 let answer = try await LocalNoteChat.answer(source: source, question: question, history: history, locale: locale) { value in
