@@ -83,7 +83,7 @@ Apple Intelligence must be enabled and its model ready. Language choices are lim
 Use **Xcode 27**. No Jotley account, API key or private release credentials are needed for the local development builds.
 
 ```sh
-git clone https://github.com/projectatomai/jotley.git
+git clone https://branchwell.ai/jotley/app.git jotley
 cd jotley
 open Jotley.xcodeproj
 ```
