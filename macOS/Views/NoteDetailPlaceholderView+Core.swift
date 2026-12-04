@@ -78,7 +78,7 @@ struct LocalMacTranscriptEditor: View {
                 .accessibilityIdentifier("transcriptEditorText")
             if let error {
                 HStack(alignment: .top) {
-                    Text(error).font(.callout).foregroundStyle(.red).accessibilityIdentifier("transcriptEditorError")
+                    Text(error).font(.callout).foregroundStyle(.primary).accessibilityIdentifier("transcriptEditorError")
                     Spacer()
                     Button("Discard Changes") {
                         draft = TranscriptEditDraft(text: note.transcription ?? "", utterances: note.storedTranscriptUtterances)

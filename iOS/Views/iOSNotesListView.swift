@@ -253,7 +253,7 @@ struct NotesListView: View {
                                             Label("Move to Trash", systemImage: "trash")
                                         }
                                         // Keep the destructive fill independent of the list's readable text tint.
-                                        .tint(.red)
+                                        .tint(.gray)
                                     }
 
 

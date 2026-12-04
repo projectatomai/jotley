@@ -189,7 +189,7 @@ private struct SummaryTemplateEditor: View {
                     }
                 }
                 if let savedMessage { Text(savedMessage).foregroundStyle(.secondary).accessibilityIdentifier("templateSavedStatus") }
-                if let error { Text(error).foregroundStyle(.red).accessibilityIdentifier("templateError") }
+                if let error { Text(error).foregroundStyle(.primary).accessibilityIdentifier("templateError") }
             }
             Section("Try on a Note") {
                 if eligibleNotes.isEmpty {

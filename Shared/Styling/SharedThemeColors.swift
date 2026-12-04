@@ -117,7 +117,7 @@ extension Color {
     static let themeDarkContentBackground = Color(red: 0.15, green: 0.15, blue: 0.15) // Approx #262626
     static let themeDarkTextPrimary = Color(red: 0.85, green: 0.85, blue: 0.85) // Approx #D9D9D9
     static let themeDarkTextSecondary = Color(red: 0.6, green: 0.6, blue: 0.6) // Approx #999999
-    static let themeDarkAccent = Color(red: 0.4, green: 0.4, blue: 0.45) // A slightly bluish gray for accents/borders
+    static let themeDarkAccent = Color(white: 0.4)
 
     // Light theme colors
     static let themeLightBackground = Color(red: 0.98, green: 0.98, blue: 0.98) // Approx #FAFAFA

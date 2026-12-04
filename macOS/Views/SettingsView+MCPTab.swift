@@ -39,7 +39,7 @@ extension SettingsView {
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Divider()
                     HStack(spacing: 8) {
-                        Circle().fill(mcp.enabled ? Color.green : Color.secondary).frame(width: 7, height: 7)
+                        Circle().fill(mcp.enabled ? Color.primary : Color.secondary).frame(width: 7, height: 7)
                         Text(mcp.enabled ? "Server ready" : mcp.status)
                         if mcp.isChanging { ProgressView().controlSize(.small) }
                         Spacer()
@@ -54,7 +54,7 @@ extension SettingsView {
                     if let name = mcp.lastClientName, let date = mcp.lastClientDate {
                         Label {
                             Text("Last agent seen: \(name) · \(date.formatted(date: .omitted, time: .shortened))")
-                        } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                        } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.primary) }
                         .font(.caption).accessibilityIdentifier("mcpLastAgent")
                     } else {
                         Text(mcp.enabled ? "Waiting for your agent. A server check does not connect your agent." : "Turn access on to begin setup.")
@@ -75,7 +75,7 @@ extension SettingsView {
                 }
 
                 if let error = mcp.errorMessage {
-                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red).font(.callout).textSelection(.enabled)
+                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.primary).font(.callout).textSelection(.enabled)
                 }
 
                 mcpDesktopSetup

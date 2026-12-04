@@ -85,7 +85,7 @@ struct NotesTrashView: View {
                     deletion = .all(Array(notes))
                 } label: {
                     Label("Empty Trash", systemImage: "trash")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.primary)
                 }
                 .buttonStyle(JotleyGlassButtonStyle())
                 .accessibilityIdentifier("notesEmptyTrash")

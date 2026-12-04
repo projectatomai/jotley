@@ -57,7 +57,7 @@ struct AgentSkillSection: View {
                     .truncationMode(.middle)
                     .help(status.location.path)
                 if let failure = failures[status.agent] {
-                    Text(failure).font(.caption).foregroundStyle(Color.red).lineLimit(1).help(failure)
+                    Text(failure).font(.caption).foregroundStyle(Color.primary).lineLimit(1).help(failure)
                 }
             }
             Spacer(minLength: 12)

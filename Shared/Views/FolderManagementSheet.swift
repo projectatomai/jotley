@@ -181,7 +181,7 @@ struct FolderManagementSheet: View {
                     pendingDelete = folder
                 } label: {
                     Image(systemName: "trash")
-                        .foregroundColor(.red)
+                        .foregroundColor(.primary)
                 }
                 .buttonStyle(.borderless)
                 .help("Delete folder")

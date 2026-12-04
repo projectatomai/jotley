@@ -96,7 +96,7 @@ struct SummaryTabView: View {
                     if let summaryGenerationError, !summaryGenerationError.isEmpty {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundColor(.orange.opacity(0.9))
+                                .foregroundColor(.primary.opacity(0.9))
                             Text(summaryGenerationError)
                                 .font(.system(size: 13))
                                 .foregroundColor(Color.themeTextSecondary)

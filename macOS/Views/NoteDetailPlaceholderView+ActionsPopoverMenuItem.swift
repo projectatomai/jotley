@@ -36,13 +36,13 @@ extension NoteDetailPlaceholderView {
                     } else {
                         Image(systemName: icon)
                             .font(.system(size: 16))
-                            .foregroundStyle(iconColor ?? (isDestructive ? Color.red : Color.themePrimaryAccent))
+                            .foregroundStyle(iconColor ?? (isDestructive ? Color.primary : Color.themePrimaryAccent))
                             .frame(width: 20)
                     }
 
                     Text(title)
                         .font(.system(size: 13))
-                        .foregroundStyle(isDestructive ? Color.red : Color.themeTextPrimary)
+                        .foregroundStyle(isDestructive ? Color.primary : Color.themeTextPrimary)
                         .lineLimit(1)
                         .truncationMode(.tail)
 

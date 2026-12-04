@@ -329,7 +329,7 @@ struct JotleyGlassButtonStyle: ButtonStyle {
                     .contentShape(Capsule()).background { background(in: Capsule()) }
             }
         }
-        .foregroundStyle((configuration.role == .destructive ? Color.red : glassInk)
+        .foregroundStyle((configuration.role == .destructive ? Color.primary : glassInk)
             .opacity(isEnabled ? 1 : keepsDisabledSurfaceVisible ? 0.82 : floatsOverContent ? 0.55 : 1))
         .opacity(isEnabled || keepsDisabledSurfaceVisible || floatsOverContent ? 1 : 0.45)
         .scaleEffect(configuration.isPressed ? 0.97 : 1)
@@ -680,7 +680,7 @@ private struct CustomSpeechWordsEditor: View {
             if let importStatus { Text(importStatus).font(.caption).foregroundStyle(Color.themeTextSecondary) }
             if hasLongEntry {
                 Text("Keep each entry to \(CustomSpeechWords.entryLengthLimit) characters or fewer.")
-                    .font(.caption).foregroundStyle(.red)
+                    .font(.caption).foregroundStyle(.primary)
             }
             Text("Saved on this device. Custom words guide new transcriptions and don’t change existing notes.")
                 .font(.caption).foregroundStyle(Color.themeTextSecondary)
@@ -900,7 +900,7 @@ struct JotleyOnboardingView: View {
     }
     private var notificationsStep: Int { steps.count - 1 }
     private var accent: Color { theme.currentThemeColor.color(in: colorScheme) }
-    private var ink: Color { colorScheme == .dark ? Color(white: 0.94) : Color(red: 0.14, green: 0.11, blue: 0.19) }
+    private var ink: Color { colorScheme == .dark ? Color(white: 0.94) : Color(white: 0.13) }
     private var actionInk: Color { .primary }
     private var muted: Color { ink.opacity(colorScheme == .dark ? 0.76 : 0.68) }
     private var onboardingBackground: Color { colorScheme == .dark ? .themeDarkBackground : .themeLightBackground }
