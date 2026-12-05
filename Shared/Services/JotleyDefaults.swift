@@ -426,6 +426,9 @@ struct JotleyAboutLogo: View {
             .renderingMode(.original)
             .resizable().interpolation(.high).scaledToFit()
             .frame(width: size, height: size)
+            .background {
+                RoundedRectangle(cornerRadius: size * 0.19, style: .continuous).fill(.black)
+            }
             .shadow(color: .black.opacity(colorScheme == .dark ? 0.24 : 0.16), radius: 2, y: 1)
             .accessibilityLabel("Jotley")
     }
